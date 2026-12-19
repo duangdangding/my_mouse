@@ -23,11 +23,21 @@ export type CursorRole =
 
 export type CursorMode = "scheme" | "custom";
 
+export interface CursorCustomScheme {
+  id: string;
+  name: string;
+  rootDirectory: string;
+  disabledRoles: CursorRole[];
+  selections: Partial<Record<CursorRole, string>>;
+}
+
 export interface CursorConfig {
   enabled: boolean;
   rootDirectory: string;
   mode: CursorMode;
   activeSetId: string;
+  activeCustomSchemeId: string;
+  customSchemes: CursorCustomScheme[];
   disabledRoles: CursorRole[];
   selections: Partial<Record<CursorRole, string>>;
 }

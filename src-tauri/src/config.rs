@@ -636,6 +636,8 @@ mod tests {
         assert!(config.master_enabled);
         assert!(!config.cursor.enabled);
         assert!(config.cursor.selections.is_empty());
+        assert!(config.cursor.custom_schemes.is_empty());
+        assert!(config.cursor.active_custom_scheme_id.is_empty());
     }
 
     #[test]
@@ -645,6 +647,7 @@ mod tests {
         assert_eq!(config.cursor.root_directory, "");
         assert_eq!(config.cursor.mode, crate::cursor::CursorMode::Scheme);
         assert!(config.cursor.disabled_roles.is_empty());
+        assert!(config.cursor.custom_schemes.is_empty());
     }
 
     #[test]

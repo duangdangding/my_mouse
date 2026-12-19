@@ -37,6 +37,8 @@ export const DEFAULT_CONFIG: AppConfig = {
     rootDirectory: "",
     mode: "scheme",
     activeSetId: "",
+    activeCustomSchemeId: "",
+    customSchemes: [],
     disabledRoles: [],
     selections: {},
   },

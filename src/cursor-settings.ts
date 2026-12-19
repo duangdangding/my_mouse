@@ -5,6 +5,7 @@ import type {
   AppConfig,
   CursorAsset,
   CursorAssetPreview,
+  CursorCustomScheme,
   CursorImportResult,
   CursorLibrary,
   CursorMode,
@@ -96,6 +97,7 @@ function compactSearchText(value: string): string {
 
 const CURSOR_SET_PAGE_SIZE = 50;
 const CURSOR_ASSET_PAGE_SIZE = 60;
+const MAX_CURSOR_CUSTOM_SCHEMES = 24;
 
 function paginationControls(
   currentPage: number,
@@ -142,6 +144,9 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
   let assetPage = 1;
   let resetSetListScroll = false;
   let scrollAssetsIntoView = false;
+  let schemeFormMode: "save" | "rename" | undefined;
+  let schemeNameDraft = "";
+  let focusSchemeName = false;
   const setSearchCache = new Map<string, string[]>();
 
   const setSearchKeys = (set: CursorSet): string[] => {
@@ -187,6 +192,20 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
   };
   const isDisabled = (role: CursorRole): boolean => options.config.cursor.disabledRoles.includes(role);
   const isEnabled = (role: CursorRole): boolean => Boolean(selectedAsset(role)) && !isDisabled(role);
+  const activeCustomScheme = (): CursorCustomScheme | undefined => options.config.cursor.customSchemes
+    .find((scheme) => scheme.id === options.config.cursor.activeCustomSchemeId);
+  const matchesCustomScheme = (scheme: CursorCustomScheme): boolean => {
+    const cursor = options.config.cursor;
+    return cursor.rootDirectory === scheme.rootDirectory && CURSOR_ROLES.every((role) =>
+      cursor.selections[role.id] === scheme.selections[role.id]
+      && cursor.disabledRoles.includes(role.id) === scheme.disabledRoles.includes(role.id));
+  };
+  const hasUnsavedSchemeChanges = (): boolean => {
+    const active = activeCustomScheme();
+    if (active) return !matchesCustomScheme(active);
+    const cursor = options.config.cursor;
+    return Object.keys(cursor.selections).length > 0 || cursor.disabledRoles.length > 0;
+  };
 
   const changed = (): void => {
     options.changed();
@@ -275,6 +294,7 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
     selectedSetId = set.id;
     cursor.mode = "scheme";
     cursor.activeSetId = set.id;
+    cursor.activeCustomSchemeId = "";
     cursor.disabledRoles = [];
     cursor.selections = {};
     for (const role of CURSOR_ROLES) {
@@ -346,6 +366,207 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
     changed();
   };
 
+  const openSchemeForm = (mode: "save" | "rename"): void => {
+    const active = activeCustomScheme();
+    if (mode === "rename" && !active) return;
+    if (mode === "save" && options.config.cursor.customSchemes.length >= MAX_CURSOR_CUSTOM_SCHEMES) return;
+    schemeFormMode = mode;
+    schemeNameDraft = mode === "rename"
+      ? active!.name
+      : active ? `${active.name} 副本`.slice(0, 16) : `指针方案 ${options.config.cursor.customSchemes.length + 1}`;
+    focusSchemeName = true;
+    render();
+  };
+
+  const submitSchemeForm = (): void => {
+    const cursor = options.config.cursor;
+    const name = schemeNameDraft.trim().slice(0, 16);
+    if (!name) {
+      options.toast("请输入方案名称", true);
+      return;
+    }
+    const active = activeCustomScheme();
+    if (cursor.customSchemes.some((scheme) => scheme.name === name
+      && (schemeFormMode !== "rename" || scheme.id !== active?.id))) {
+      options.toast("已存在同名方案，请换一个名称", true);
+      return;
+    }
+    if (schemeFormMode === "rename") {
+      if (!active) return;
+      active.name = name;
+      schemeFormMode = undefined;
+      changed();
+      options.toast(`方案已重命名为“${name}”`);
+      return;
+    }
+    if (schemeFormMode !== "save") return;
+    if (cursor.customSchemes.length >= MAX_CURSOR_CUSTOM_SCHEMES) {
+      options.toast(`最多保存 ${MAX_CURSOR_CUSTOM_SCHEMES} 套方案`, true);
+      return;
+    }
+    const baseId = `cursor-custom-${Date.now().toString(36)}`;
+    let id = baseId;
+    let suffix = 2;
+    while (cursor.customSchemes.some((scheme) => scheme.id === id)) id = `${baseId}-${suffix++}`;
+    cursor.customSchemes.push({
+      id,
+      name,
+      rootDirectory: cursor.rootDirectory,
+      selections: structuredClone(cursor.selections),
+      disabledRoles: [...cursor.disabledRoles],
+    });
+    cursor.activeCustomSchemeId = id;
+    cursor.activeSetId = "";
+    schemeFormMode = undefined;
+    changed();
+    options.toast(`已保存并启用方案“${name}”`);
+  };
+
+  const applyCustomScheme = (scheme: CursorCustomScheme, restoring = false): void => {
+    const cursor = options.config.cursor;
+    if (cursor.activeCustomSchemeId === scheme.id && matchesCustomScheme(scheme)) return;
+    if (hasUnsavedSchemeChanges()) {
+      const message = restoring
+        ? `还原方案“${scheme.name}”会替换当前未保存的修改，是否继续？`
+        : `切换到方案“${scheme.name}”会替换当前未保存的选择，是否继续？`;
+      if (!window.confirm(message)) return;
+    }
+    const rootChanged = cursor.rootDirectory !== scheme.rootDirectory;
+    cursor.rootDirectory = scheme.rootDirectory;
+    cursor.mode = "custom";
+    cursor.activeSetId = "";
+    cursor.activeCustomSchemeId = scheme.id;
+    cursor.selections = structuredClone(scheme.selections);
+    cursor.disabledRoles = [...scheme.disabledRoles];
+    cursor.enabled = true;
+    selectedSetId = "";
+    schemeFormMode = undefined;
+    changed();
+    if (rootChanged) void refresh();
+    options.toast(`${restoring ? "已还原" : "已应用"}方案“${scheme.name}”`);
+  };
+
+  const customSchemeCard = (): HTMLElement => {
+    const cursor = options.config.cursor;
+    const active = activeCustomScheme();
+    const modified = Boolean(active) && !matchesCustomScheme(active!);
+    const card = make<HTMLDivElement>("section", "settings-card cursor-custom-scheme-card");
+    const heading = make<HTMLDivElement>("div", "settings-card-head");
+    const title = make<HTMLDivElement>("div");
+    title.append(
+      make("strong", "", "我的自定义方案"),
+      make("small", "", "保存 15 类指针的选择与停用状态，切换后立即应用"),
+    );
+    heading.append(title, make("span", "cursor-enabled-count", `${cursor.customSchemes.length}/${MAX_CURSOR_CUSTOM_SCHEMES} 套方案`));
+
+    const controls = make<HTMLDivElement>("div", "cursor-custom-scheme-controls");
+    const selectLabel = make<HTMLLabelElement>("label", "visually-hidden", "选择自定义方案");
+    selectLabel.htmlFor = "cursor-custom-scheme-select";
+    const select = make<HTMLSelectElement>("select", "cursor-custom-scheme-select");
+    select.id = "cursor-custom-scheme-select";
+    select.disabled = !cursor.customSchemes.length || busy;
+    const placeholder = make<HTMLOptionElement>("option", "", cursor.customSchemes.length ? "选择已保存方案" : "暂无已保存方案");
+    placeholder.value = "";
+    select.append(placeholder);
+    for (const scheme of cursor.customSchemes) {
+      const option = make<HTMLOptionElement>("option", "", scheme.name);
+      option.value = scheme.id;
+      select.append(option);
+    }
+    select.value = active?.id ?? "";
+    select.addEventListener("change", () => {
+      const scheme = cursor.customSchemes.find((item) => item.id === select.value);
+      if (scheme) {
+        applyCustomScheme(scheme);
+        if (select.value !== cursor.activeCustomSchemeId) render();
+      }
+    });
+
+    const actions = make<HTMLDivElement>("div", "cursor-custom-scheme-actions");
+    const saveButton = make<HTMLButtonElement>("button", "primary-button", "＋ 保存当前为方案");
+    saveButton.type = "button";
+    saveButton.disabled = busy || cursor.customSchemes.length >= MAX_CURSOR_CUSTOM_SCHEMES;
+    saveButton.title = cursor.customSchemes.length >= MAX_CURSOR_CUSTOM_SCHEMES ? `最多保存 ${MAX_CURSOR_CUSTOM_SCHEMES} 套方案` : "将当前全部指针选择另存为新方案";
+    saveButton.addEventListener("click", () => openSchemeForm("save"));
+    const updateButton = make<HTMLButtonElement>("button", "secondary-button", "更新方案");
+    updateButton.type = "button";
+    updateButton.disabled = !active || !modified || busy;
+    updateButton.title = active ? "用当前选择覆盖所选方案" : "请先选择一套方案";
+    updateButton.addEventListener("click", () => {
+      if (!active) return;
+      active.rootDirectory = cursor.rootDirectory;
+      active.selections = structuredClone(cursor.selections);
+      active.disabledRoles = [...cursor.disabledRoles];
+      changed();
+      options.toast(`已更新方案“${active.name}”`);
+    });
+    const renameButton = make<HTMLButtonElement>("button", "text-button", "重命名");
+    renameButton.type = "button";
+    renameButton.disabled = !active || busy;
+    renameButton.addEventListener("click", () => openSchemeForm("rename"));
+    const deleteButton = make<HTMLButtonElement>("button", "text-button danger-button", "删除");
+    deleteButton.type = "button";
+    deleteButton.disabled = !active || busy;
+    deleteButton.addEventListener("click", () => {
+      if (!active || !window.confirm(`确定删除方案“${active.name}”吗？当前正在使用的指针不会改变。`)) return;
+      cursor.customSchemes = cursor.customSchemes.filter((scheme) => scheme.id !== active.id);
+      cursor.activeCustomSchemeId = "";
+      schemeFormMode = undefined;
+      changed();
+      options.toast(`已删除方案“${active.name}”`);
+    });
+    actions.append(saveButton, updateButton, renameButton, deleteButton);
+    controls.append(selectLabel, select, actions);
+
+    const enabledCount = CURSOR_ROLES.filter((role) => cursor.selections[role.id] && !cursor.disabledRoles.includes(role.id)).length;
+    const statusText = active
+      ? modified ? `基于“${active.name}” · 已修改，原方案尚未覆盖` : `正在使用“${active.name}”`
+      : cursor.customSchemes.length ? "当前选择尚未关联已保存方案" : "完成逐项选择后，可保存为方案以便下次直接切换";
+    const status = make<HTMLDivElement>("div", `cursor-custom-scheme-status${modified ? " modified" : ""}`);
+    status.append(make("span", "", statusText), make("small", "", `当前启用 ${enabledCount}/15 项`));
+    card.append(heading, controls, status);
+
+    if (modified && active) {
+      const restoreButton = make<HTMLButtonElement>("button", "text-button cursor-restore-scheme", "还原已保存的选择");
+      restoreButton.type = "button";
+      restoreButton.addEventListener("click", () => applyCustomScheme(active, true));
+      status.append(restoreButton);
+    }
+
+    if (schemeFormMode) {
+      const form = make<HTMLDivElement>("div", "cursor-custom-scheme-form");
+      const input = make<HTMLInputElement>("input", "cursor-scheme-name-input");
+      input.type = "text";
+      input.value = schemeNameDraft;
+      input.maxLength = 16;
+      input.placeholder = "输入方案名称";
+      input.autocomplete = "off";
+      input.setAttribute("aria-label", schemeFormMode === "save" ? "新方案名称" : "方案新名称");
+      input.addEventListener("input", () => { schemeNameDraft = input.value; });
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          submitSchemeForm();
+        } else if (event.key === "Escape") {
+          schemeFormMode = undefined;
+          render();
+        }
+      });
+      const confirmButton = make<HTMLButtonElement>("button", "primary-button", schemeFormMode === "save" ? "保存方案" : "确认重命名");
+      confirmButton.type = "button";
+      confirmButton.addEventListener("click", submitSchemeForm);
+      const cancelButton = make<HTMLButtonElement>("button", "secondary-button", "取消");
+      cancelButton.type = "button";
+      cancelButton.addEventListener("click", () => {
+        schemeFormMode = undefined;
+        render();
+      });
+      form.append(input, confirmButton, cancelButton);
+      card.append(form);
+    }
+    return card;
+  };
+
   const resourceCard = (): HTMLElement => {
     const card = make<HTMLDivElement>("section", "settings-card cursor-resource-card");
     const heading = make<HTMLDivElement>("div", "settings-card-head");
@@ -401,6 +622,7 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
       replaceLibrary(await invoke<CursorLibrary>("get_cursor_library", { rootDirectory: selected }));
       options.config.cursor.rootDirectory = library!.rootDirectory;
       options.config.cursor.activeSetId = "";
+      options.config.cursor.activeCustomSchemeId = "";
       options.config.cursor.selections = {};
       options.config.cursor.disabledRoles = [];
       selectedSetId = "";
@@ -411,6 +633,7 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
       replaceLibrary(await invoke<CursorLibrary>("get_cursor_library", { rootDirectory: "" }));
       options.config.cursor.rootDirectory = "";
       options.config.cursor.activeSetId = "";
+      options.config.cursor.activeCustomSchemeId = "";
       options.config.cursor.selections = {};
       options.config.cursor.disabledRoles = [];
       selectedSetId = "";
@@ -690,6 +913,9 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
     const oldSearchInput = page.querySelector<HTMLInputElement>(".cursor-set-search input");
     const searchFocused = document.activeElement === oldSearchInput;
     const searchSelection = oldSearchInput?.selectionStart ?? setQuery.length;
+    const oldSchemeNameInput = page.querySelector<HTMLInputElement>(".cursor-scheme-name-input");
+    const schemeNameFocused = document.activeElement === oldSchemeNameInput;
+    const schemeNameSelection = oldSchemeNameInput?.selectionStart ?? schemeNameDraft.length;
     page.replaceChildren();
     page.append(resourceCard(), masterCard());
     if (loading) {
@@ -707,7 +933,13 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
         );
         page.append(notice);
       }
-      page.append(options.config.cursor.mode === "scheme" ? schemeEditor() : customEditor());
+      if (options.config.cursor.mode === "scheme") {
+        page.append(schemeEditor());
+      } else {
+        const customLayout = make<HTMLDivElement>("div", "cursor-custom-layout");
+        customLayout.append(customSchemeCard(), customEditor());
+        page.append(customLayout);
+      }
     }
     if (scroller) scroller.scrollTop = scrollTop;
     const setList = page.querySelector<HTMLElement>(".cursor-set-list");
@@ -725,6 +957,13 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
       const input = page.querySelector<HTMLInputElement>(".cursor-set-search input");
       input?.focus();
       input?.setSelectionRange(searchSelection, searchSelection);
+    }
+    if (focusSchemeName || schemeNameFocused) {
+      const input = page.querySelector<HTMLInputElement>(".cursor-scheme-name-input");
+      input?.focus();
+      const selection = focusSchemeName ? schemeNameDraft.length : schemeNameSelection;
+      input?.setSelectionRange(selection, selection);
+      focusSchemeName = false;
     }
   };
 

@@ -161,6 +161,8 @@ async function loadConfig(): Promise<AppConfig> {
   parsed.cursor = {
     ...structuredClone(DEFAULT_CONFIG.cursor),
     ...parsed.cursor,
+    activeCustomSchemeId: parsed.cursor?.activeCustomSchemeId ?? "",
+    customSchemes: parsed.cursor?.customSchemes ?? [],
     disabledRoles: parsed.cursor?.disabledRoles ?? [],
     selections: parsed.cursor?.selections ?? {},
   };

@@ -11,6 +11,7 @@ use std::{
 const MAX_CURSOR_FILES_PER_SET: usize = 1000;
 const MAX_CURSOR_PREVIEWS_PER_REQUEST: usize = 60;
 const MAX_CURSOR_SETS: usize = 1000;
+const MAX_CURSOR_CUSTOM_SCHEMES: usize = 24;
 const MAX_ARCHIVE_FILES: usize = 512;
 const MAX_CURSOR_FILE_SIZE: u64 = 16 * 1024 * 1024;
 const MAX_MANIFEST_SIZE: u64 = 1024 * 1024;
@@ -87,6 +88,16 @@ pub enum CursorMode {
     Custom,
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct CursorCustomScheme {
+    pub id: String,
+    pub name: String,
+    pub root_directory: String,
+    pub disabled_roles: Vec<CursorRole>,
+    pub selections: BTreeMap<CursorRole, String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct CursorConfig {
@@ -94,6 +105,8 @@ pub struct CursorConfig {
     pub root_directory: String,
     pub mode: CursorMode,
     pub active_set_id: String,
+    pub active_custom_scheme_id: String,
+    pub custom_schemes: Vec<CursorCustomScheme>,
     pub disabled_roles: Vec<CursorRole>,
     pub selections: BTreeMap<CursorRole, String>,
 }
@@ -105,6 +118,8 @@ impl Default for CursorConfig {
             root_directory: String::new(),
             mode: CursorMode::Scheme,
             active_set_id: String::new(),
+            active_custom_scheme_id: String::new(),
+            custom_schemes: Vec::new(),
             disabled_roles: Vec::new(),
             selections: BTreeMap::new(),
         }
@@ -113,16 +128,48 @@ impl Default for CursorConfig {
 
 impl CursorConfig {
     pub fn normalize(&mut self) {
-        self.root_directory = self.root_directory.trim().chars().take(1024).collect();
-        if !self.root_directory.is_empty() && !Path::new(&self.root_directory).is_absolute() {
-            self.root_directory.clear();
-        }
+        self.root_directory = clean_root_directory(&self.root_directory);
         self.active_set_id = self.active_set_id.trim().chars().take(128).collect();
+        self.active_custom_scheme_id = self.active_custom_scheme_id.trim().chars().take(128).collect();
         self.disabled_roles.sort();
         self.disabled_roles.dedup();
-        self.selections
-            .retain(|_, asset| !asset.is_empty() && asset.len() <= 512 && safe_relative_path(asset));
+        clean_selections(&mut self.selections);
+        self.custom_schemes.truncate(MAX_CURSOR_CUSTOM_SCHEMES);
+        for scheme in &mut self.custom_schemes {
+            scheme.id = scheme.id.trim().chars().take(128).collect();
+            scheme.name = scheme.name.trim().chars().take(16).collect();
+            if scheme.name.is_empty() {
+                scheme.name = "未命名方案".into();
+            }
+            scheme.root_directory = clean_root_directory(&scheme.root_directory);
+            scheme.disabled_roles.sort();
+            scheme.disabled_roles.dedup();
+            clean_selections(&mut scheme.selections);
+        }
+        self.custom_schemes.retain(|scheme| !scheme.id.is_empty());
+        let mut scheme_ids = HashSet::new();
+        self.custom_schemes.retain(|scheme| scheme_ids.insert(scheme.id.clone()));
+        if !self
+            .custom_schemes
+            .iter()
+            .any(|scheme| scheme.id == self.active_custom_scheme_id)
+        {
+            self.active_custom_scheme_id.clear();
+        }
     }
+}
+
+fn clean_root_directory(directory: &str) -> String {
+    let cleaned = directory.trim().chars().take(1024).collect::<String>();
+    if !cleaned.is_empty() && !Path::new(&cleaned).is_absolute() {
+        String::new()
+    } else {
+        cleaned
+    }
+}
+
+fn clean_selections(selections: &mut BTreeMap<CursorRole, String>) {
+    selections.retain(|_, asset| !asset.is_empty() && asset.len() <= 512 && safe_relative_path(asset));
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -980,6 +1027,49 @@ mod tests {
         assert!(config.root_directory.is_empty());
         assert_eq!(config.disabled_roles, vec![CursorRole::Arrow]);
         assert!(config.selections.is_empty());
+    }
+
+    #[test]
+    fn custom_schemes_are_normalized_and_invalid_active_scheme_is_cleared() {
+        let mut config = CursorConfig::default();
+        config.active_custom_scheme_id = "missing".into();
+        config.custom_schemes.push(CursorCustomScheme {
+            id: " first ".into(),
+            name: "方".repeat(20),
+            root_directory: "relative/path".into(),
+            disabled_roles: vec![CursorRole::Arrow, CursorRole::Arrow],
+            selections: BTreeMap::from([
+                (CursorRole::Arrow, "Set/Arrow.cur".into()),
+                (CursorRole::Help, "../bad.cur".into()),
+            ]),
+        });
+        config.custom_schemes.push(CursorCustomScheme {
+            id: "first".into(),
+            name: "重复标识".into(),
+            ..CursorCustomScheme::default()
+        });
+        config.normalize();
+        assert_eq!(config.custom_schemes.len(), 1);
+        assert_eq!(config.custom_schemes[0].id, "first");
+        assert_eq!(config.custom_schemes[0].name.chars().count(), 16);
+        assert!(config.custom_schemes[0].root_directory.is_empty());
+        assert_eq!(config.custom_schemes[0].disabled_roles, vec![CursorRole::Arrow]);
+        assert_eq!(config.custom_schemes[0].selections.len(), 1);
+        assert!(config.active_custom_scheme_id.is_empty());
+
+        config.active_custom_scheme_id = "first".into();
+        config.normalize();
+        assert_eq!(config.active_custom_scheme_id, "first");
+        config.custom_schemes = (0..30)
+            .map(|index| CursorCustomScheme {
+                id: format!("scheme-{index}"),
+                name: format!("方案 {index}"),
+                ..CursorCustomScheme::default()
+            })
+            .collect();
+        config.normalize();
+        assert_eq!(config.custom_schemes.len(), MAX_CURSOR_CUSTOM_SCHEMES);
+        assert!(config.active_custom_scheme_id.is_empty());
     }
 
     #[test]
