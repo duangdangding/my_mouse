@@ -448,8 +448,12 @@ fn relative_path(path: &Path) -> Result<String, String> {
 }
 
 fn safe_relative_path(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    // macOS 不把 C:/ 视为盘符路径，资源校验需在所有平台保持同一规则。
+    let has_windows_drive = bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':';
     let path = Path::new(value);
-    path.is_relative()
+    !has_windows_drive
+        && path.is_relative()
         && !value.contains(['\\', '\0'])
         && path.components().all(|part| matches!(part, Component::Normal(_)))
 }
