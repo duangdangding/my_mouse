@@ -9,6 +9,8 @@
 - 拖尾与点击均可使用爱心、雪花、菱形、最多 4 个字符／Emoji，或导入本地 SVG／PNG／WebP 作为粒子图案；图片可保留原色或随预设渐变色染色。
 - 点击自定义图片可开启“单个图案显示”，在点击位置完整显示一张魔法阵等图案，并调整图案大小、持续时间、辉光、旋转速度和淡出曲线；旋转速度默认为 0.8 rad/s，设为 0 时静止，负值反向旋转，关闭单图后恢复多粒子散开效果。
 - 支持大小随机、重力、漂浮幅度和淡出曲线；拖尾可选择是否跟随鼠标移动方向。图片最大 512 KB、宽高最大 1024 像素，导入后保存在本机，离线可用。
+- 鼠标指针支持自定义资源根目录、ZIP／RAR 套装导入和 `.cur`／`.ani` 文件；套装列表每页显示 50 套，可按中文、全拼或拼音首字母搜索全部套装并自动回到第一页；可按套装一键应用全部 15 类 Windows 指针，逐项停用后恢复系统默认，也可按指针类型标签跨套装自由选择图标，自定义图标每页显示 60 个并保留套装分组。
+- 套装列表仅显示文字信息，点击套装后才生成右侧明细预览，点击“应用这套指针”后才修改系统指针；逐项自定义仅生成当前页最多 60 个预览，避免大量套装同时解码造成卡顿；`.ani` 显示首帧预览。可选 `cursor.json` 声明套装名称和文件角色映射。Windows 在首次启用前备份当前系统方案，关闭自定义指针后恢复；macOS 当前仅支持套装管理与预览，不修改系统指针。
 - 30／45／60／90／120 FPS 限帧，预设复制、删除（每类至少保留一个）、重置和自动保存。
 - 全部配置默认保存在程序目录的 `config.json`，可在通用设置中更改或恢复目录；程序目录无写入权限时回退到系统用户目录。切换目录会复制全部配置并保留旧文件，路径记录和完整备份确保软件更新后自动沿用并恢复配置。
 - 托盘驻留、关闭设置窗口不退出、单实例、开机启动和静默启动。
@@ -30,7 +32,7 @@
 
 当前 macOS 版本未购买 Apple Developer 签名，也未经过 Apple 公证。首次打开如被 Gatekeeper 拦截，可在 Finder 中右键应用选择“打开”并按系统提示确认；如仍被拦截，在“系统设置 → 隐私与安全性”中允许打开。更新包仍使用项目独立的 Tauri 更新签名。
 
-开机启动通过 `~/Library/LaunchAgents/com.mouseglow.desktop.plist` 配置，启用后下一次登录生效，静默启动会向程序传入 `--silent`。
+开机启动通过 `~/Library/LaunchAgents/com.mouseglow.desktop.plist` 配置，启用后下一次登录生效，静默启动会向程序传入 `--silent`。macOS 没有公开且安全的全局系统指针替换接口，因此当前仅提供指针套装导入、管理和预览；自定义指针的实际应用仅在 Windows 生效。
 
 ## 开发
 
@@ -50,6 +52,26 @@ npm run tauri build -- --debug --no-bundle
 ```
 
 桌面端默认将完整配置写入程序所在目录的 `config.json`，可在“通用设置 → 配置文件”中打开所在目录、选择其他目录或恢复默认。程序目录无写入权限时，Windows 回退到 `%LOCALAPPDATA%/MouseGlow/config.json`，macOS 回退到 `~/Library/Application Support/MouseGlow/config.json`。用户目录中的 `config-location` 记录自定义路径，`config-backup.json` 保存完整备份；更新后启动时会自动沿用原路径，主配置缺失或损坏时从备份恢复。网页预览的配置仅保存在浏览器 `localStorage`，不支持全局鼠标监听、托盘和软件更新。
+
+### 指针套装目录
+
+默认指针根目录为 Windows 的 `%LOCALAPPDATA%/MouseGlow/Cursors/` 或 macOS 的 `~/Library/Application Support/MouseGlow/Cursors/`，可在“鼠标指针 → 指针资源库”中更改。每个直接子文件夹为一套指针，最多扫描 1000 套，每套最多 1000 个文件并支持最多 6 层子目录，各套装独立计数；根目录中散放的指针会归入“根目录指针”。导入 ZIP／RAR 时会新建独立套装目录，不覆盖已有套装，并拒绝绝对路径、路径穿越、超限文件及超过 256 MB 的解压内容；暂不支持带密码的 RAR 压缩包。
+
+文件名会按常见中英文名称自动匹配，例如 `Normal Select.cur`／`正常选择.cur`、`Help.cur`／`帮助选择.cur`、`Working In Background.ani`／`后台运行.ani`、`Wait.cur`／`忙.cur`、`Crosshair.cur`、`IBeam.cur`、`NWPen.cur`、`No.cur`、`SizeNS.cur`、`SizeWE.cur`、`SizeNWSE.cur`、`SizeNESW.cur`、`SizeAll.cur`、`UpArrow.cur` 和 `Hand.cur`。也可在套装根目录添加 `cursor.json` 明确指定：
+
+```json
+{
+  "name": "我的指针套装",
+  "cursors": {
+    "arrow": "Normal.cur",
+    "appStarting": "Working.ani",
+    "text": "Text.cur",
+    "link": "Link.cur"
+  }
+}
+```
+
+角色标识依次为 `arrow`、`help`、`appStarting`、`wait`、`crosshair`、`text`、`handwriting`、`unavailable`、`sizeVertical`、`sizeHorizontal`、`sizeDiagonalNwSe`、`sizeDiagonalNeSw`、`move`、`upArrow`、`link`。自定义模式不受此映射限制，可将任意已导入文件用于任意类型。
 
 ## 发布与更新
 
@@ -77,4 +99,4 @@ npm run release:check -- v0.2.0
 
 ## 验收说明
 
-网页预览只用于检查设置界面和渲染参数，不能替代桌面验收。全局输入监听、鼠标穿透、多显示器、托盘、开机启动和更新需要在 Windows 与 macOS 桌面应用中分别验证。Windows 构建通过不代表 macOS 分支已编译或运行通过。
+网页预览只用于检查设置界面和渲染参数，不能替代桌面验收。全局输入监听、鼠标穿透、多显示器、托盘、开机启动和更新需要在 Windows 与 macOS 桌面应用中分别验证。指针套装还需在 Windows 真机验证各角色是否即时生效、停用后是否恢复，以及注销或重启后的方案保持。Windows 构建通过不代表 macOS 分支已编译或运行通过。

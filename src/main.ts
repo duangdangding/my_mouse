@@ -2,12 +2,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { readCustomImage } from "./custom-image";
+import { cursorSettings } from "./cursor-settings";
 import { defaultConfig, DEFAULT_CONFIG } from "./defaults";
 import { activeClick, activeTrail, isTauri } from "./types";
 import type { AppConfig, ClickPreset, ClickShape, EffectShape, TrailPreset, TrailShape } from "./types";
 import "./style.css";
 
-type Tab = "trail" | "click" | "general" | "about";
+type Tab = "trail" | "click" | "cursor" | "general" | "about";
 type SaveState = "saved" | "saving" | "error";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
@@ -21,6 +22,7 @@ app.innerHTML = `
       <nav class="nav" aria-label="设置导航">
         <button class="nav-item active" data-tab="trail"><span class="nav-icon">✦</span>拖尾效果</button>
         <button class="nav-item" data-tab="click"><span class="nav-icon">◎</span>点击效果</button>
+        <button class="nav-item" data-tab="cursor"><span class="nav-icon">↖</span>鼠标指针</button>
         <button class="nav-item" data-tab="general"><span class="nav-icon">⌁</span>通用设置</button>
         <button class="nav-item" data-tab="about"><span class="nav-icon">ⓘ</span>关于与更新</button>
       </nav>
@@ -52,6 +54,7 @@ let toastTimer = 0;
 const titles: Record<Tab, [string, string]> = {
   trail: ["拖尾效果", "让每一次移动，都留下恰到好处的光。"],
   click: ["点击效果", "为每一次按下，赋予清晰而轻盈的反馈。"],
+  cursor: ["鼠标指针", "导入喜欢的指针套装，整套使用或逐项自由搭配。"],
   general: ["通用设置", "调整运行方式，在效果与性能之间取得平衡。"],
   about: ["关于与更新", "保持鼠标流光始终处于最新状态。"],
 };
@@ -155,6 +158,12 @@ async function loadConfig(): Promise<AppConfig> {
   });
   if (parsed.trails.length === 0) parsed.trails = structuredClone(DEFAULT_CONFIG.trails);
   if (parsed.clicks.length === 0) parsed.clicks = structuredClone(DEFAULT_CONFIG.clicks);
+  parsed.cursor = {
+    ...structuredClone(DEFAULT_CONFIG.cursor),
+    ...parsed.cursor,
+    disabledRoles: parsed.cursor?.disabledRoles ?? [],
+    selections: parsed.cursor?.selections ?? {},
+  };
   return parsed;
 }
 
@@ -838,7 +847,8 @@ function aboutSettings(): HTMLElement {
   return wrapper;
 }
 
-function render(): void {
+function render(preserveScroll = true): void {
+  const scrollTop = preserveScroll ? content.scrollTop : 0;
   document.querySelectorAll<HTMLButtonElement>(".nav-item").forEach((button) => {
     button.classList.toggle("active", button.dataset.tab === activeTab);
   });
@@ -846,14 +856,17 @@ function render(): void {
   document.querySelector("#page-subtitle")!.textContent = titles[activeTab][1];
   content.replaceChildren();
   if (activeTab === "trail" || activeTab === "click") content.append(presetEditor(activeTab));
-  else if (activeTab === "general") content.append(generalSettings());
+  else if (activeTab === "cursor") {
+    content.append(cursorSettings({ config, changed: () => changed(), toast }));
+  } else if (activeTab === "general") content.append(generalSettings());
   else content.append(aboutSettings());
+  content.scrollTop = scrollTop;
 }
 
 document.querySelectorAll<HTMLButtonElement>(".nav-item").forEach((button) => {
   button.addEventListener("click", () => {
     activeTab = button.dataset.tab as Tab;
-    render();
+    render(false);
   });
 });
 

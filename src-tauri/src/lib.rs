@@ -1,8 +1,10 @@
 mod autostart;
 mod config;
+mod cursor;
 mod input;
 
 use config::{AppConfig, ConfigStore};
+use cursor::{CursorAssetPreview, CursorImportResult, CursorLibrary, CursorSet};
 use serde::Serialize;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
@@ -63,7 +65,16 @@ fn save_config(
     mut config: AppConfig,
 ) -> Result<AppConfig, String> {
     config.normalize();
+    let cursor_changed = state
+        .value
+        .read()
+        .map_err(|_| "无法读取当前指针设置".to_string())?
+        .cursor
+        != config.cursor;
     autostart::apply(&config)?;
+    if cursor_changed {
+        cursor::apply(&config)?;
+    }
     state
         .store
         .lock()
@@ -140,6 +151,44 @@ fn reset_config_directory(state: State<'_, SharedConfig>) -> Result<ConfigLocati
         .map_err(|_| "无法锁定配置存储".to_string())?;
     store.reset_directory(&config)?;
     Ok(config_location(&store))
+}
+
+#[tauri::command]
+async fn get_cursor_library(root_directory: String) -> Result<CursorLibrary, String> {
+    tauri::async_runtime::spawn_blocking(move || cursor::scan_library(&root_directory))
+        .await
+        .map_err(|error| format!("指针扫描任务失败：{error}"))?
+}
+
+#[tauri::command]
+async fn get_cursor_set(root_directory: String, set_id: String) -> Result<CursorSet, String> {
+    tauri::async_runtime::spawn_blocking(move || cursor::scan_cursor_set(&root_directory, &set_id))
+        .await
+        .map_err(|error| format!("套装预览任务失败：{error}"))?
+}
+
+#[tauri::command]
+async fn get_cursor_previews(
+    root_directory: String,
+    asset_ids: Vec<String>,
+) -> Result<Vec<CursorAssetPreview>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        cursor::scan_cursor_previews(&root_directory, asset_ids)
+    })
+    .await
+    .map_err(|error| format!("图标预览任务失败：{error}"))?
+}
+
+#[tauri::command]
+async fn import_cursor_archive(
+    root_directory: String,
+    archive_path: String,
+) -> Result<CursorImportResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        cursor::import_archive(&root_directory, &archive_path)
+    })
+    .await
+    .map_err(|error| format!("指针导入任务失败：{error}"))?
 }
 
 #[tauri::command]
@@ -309,6 +358,24 @@ fn show_main(app: &AppHandle) {
     }
 }
 
+#[cfg(debug_assertions)]
+fn recover_window(app: &AppHandle, window: &tauri::WebviewWindow, overlay: bool) {
+    // 首次导航失败时窗口可能仍是 about:blank，单纯 reload 不会回到应用页面。
+    if let Some(mut target) = app.config().build.dev_url.clone() {
+        if overlay {
+            target.set_path("overlay.html");
+        }
+        let _ = window.navigate(target);
+        return;
+    }
+    let _ = window.reload();
+}
+
+#[cfg(not(debug_assertions))]
+fn recover_window(_app: &AppHandle, window: &tauri::WebviewWindow, _overlay: bool) {
+    let _ = window.reload();
+}
+
 fn schedule_startup_recovery(app: &AppHandle) {
     let handle = app.clone();
     std::thread::spawn(move || {
@@ -323,7 +390,7 @@ fn schedule_startup_recovery(app: &AppHandle) {
                 let state = callback_handle.state::<StartupState>();
                 if !state.main_ready.load(Ordering::Acquire) {
                     if let Some(window) = callback_handle.get_webview_window("main") {
-                        let _ = window.reload();
+                        recover_window(&callback_handle, &window, false);
                     }
                     if final_attempt {
                         // 持续失败时至少保留普通尺寸的设置窗口，便于查看错误。
@@ -333,7 +400,7 @@ fn schedule_startup_recovery(app: &AppHandle) {
                 if !state.overlay_ready.load(Ordering::Acquire) {
                     if let Some(window) = callback_handle.get_webview_window("overlay") {
                         // 未就绪的覆盖层始终保持隐藏，错误页不会铺满屏幕。
-                        let _ = window.reload();
+                        recover_window(&callback_handle, &window, true);
                     }
                 }
             });
@@ -376,6 +443,11 @@ pub fn run() {
     let store = ConfigStore::new().unwrap_or_else(|error| panic!("{error}"));
     let config = store.load();
     input::update_config(&config);
+    if config.cursor.enabled {
+        if let Err(error) = cursor::apply(&config) {
+            eprintln!("应用自定义鼠标指针失败：{error}");
+        }
+    }
     // 旧调试版可能已写入启动项；仅当路径仍指向当前调试程序时清理。
     if let Err(error) = autostart::remove_debug_autostart() {
         eprintln!("清理调试版开机启动项失败：{error}");
@@ -401,6 +473,10 @@ pub fn run() {
             get_config_location,
             set_config_directory,
             reset_config_directory,
+            get_cursor_library,
+            get_cursor_set,
+            get_cursor_previews,
+            import_cursor_archive,
             show_settings,
             main_window_ready,
             get_platform,

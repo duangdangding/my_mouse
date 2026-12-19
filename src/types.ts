@@ -4,6 +4,69 @@ export type TrailShape = "glow" | "petal" | "ribbon" | "spark" | "circuit" | "ru
 export type ClickShape = "ripple" | "star" | "firefly" | "shard" | "hex" | "magic" | CustomShape;
 export type EffectShape = TrailShape | ClickShape;
 
+export type CursorRole =
+  | "arrow"
+  | "help"
+  | "appStarting"
+  | "wait"
+  | "crosshair"
+  | "text"
+  | "handwriting"
+  | "unavailable"
+  | "sizeVertical"
+  | "sizeHorizontal"
+  | "sizeDiagonalNwSe"
+  | "sizeDiagonalNeSw"
+  | "move"
+  | "upArrow"
+  | "link";
+
+export type CursorMode = "scheme" | "custom";
+
+export interface CursorConfig {
+  enabled: boolean;
+  rootDirectory: string;
+  mode: CursorMode;
+  activeSetId: string;
+  disabledRoles: CursorRole[];
+  selections: Partial<Record<CursorRole, string>>;
+}
+
+export interface CursorAsset {
+  id: string;
+  setId: string;
+  name: string;
+  role: CursorRole | null;
+  matchScore: number;
+  animated: boolean;
+  preview: string;
+}
+
+export interface CursorAssetPreview {
+  id: string;
+  preview: string;
+}
+
+export interface CursorSet {
+  id: string;
+  name: string;
+  assets: CursorAsset[];
+}
+
+export interface CursorLibrary {
+  rootDirectory: string;
+  defaultRootDirectory: string;
+  isCustom: boolean;
+  supportsSystemCursors: boolean;
+  sets: CursorSet[];
+}
+
+export interface CursorImportResult {
+  setId: string;
+  assetCount: number;
+  library: CursorLibrary;
+}
+
 export interface ParticleCustomization {
   customText: string;
   customImage: string;
@@ -57,6 +120,7 @@ export interface AppConfig {
   silentStart: boolean;
   trails: TrailPreset[];
   clicks: ClickPreset[];
+  cursor: CursorConfig;
 }
 
 export interface InputFrame {

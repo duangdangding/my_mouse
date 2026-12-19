@@ -1,3 +1,4 @@
+use crate::cursor::CursorConfig;
 use serde::{Deserialize, Serialize};
 use std::{fs, path::PathBuf};
 
@@ -120,6 +121,7 @@ pub struct AppConfig {
     pub silent_start: bool,
     pub trails: Vec<TrailPreset>,
     pub clicks: Vec<ClickPreset>,
+    pub cursor: CursorConfig,
 }
 
 impl Default for AppConfig {
@@ -138,6 +140,7 @@ impl Default for AppConfig {
             active_click_id: click.id.clone(),
             launch_at_startup: false,
             silent_start: true,
+            cursor: CursorConfig::default(),
             trails: vec![
                 trail,
                 TrailPreset {
@@ -309,6 +312,7 @@ impl Default for AppConfig {
 
 impl AppConfig {
     pub fn normalize(&mut self) {
+        self.cursor.normalize();
         self.fps = match self.fps {
             0..=37 => 30,
             38..=52 => 45,
@@ -630,6 +634,17 @@ mod tests {
         assert_eq!(config.clicks.len(), 6);
         assert_eq!(config.fps, 60);
         assert!(config.master_enabled);
+        assert!(!config.cursor.enabled);
+        assert!(config.cursor.selections.is_empty());
+    }
+
+    #[test]
+    fn legacy_config_uses_system_cursors_by_default() {
+        let config: AppConfig = serde_json::from_str("{}").expect("旧版配置应可读取");
+        assert!(!config.cursor.enabled);
+        assert_eq!(config.cursor.root_directory, "");
+        assert_eq!(config.cursor.mode, crate::cursor::CursorMode::Scheme);
+        assert!(config.cursor.disabled_roles.is_empty());
     }
 
     #[test]

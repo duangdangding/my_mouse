@@ -32,6 +32,14 @@ export const DEFAULT_CONFIG: AppConfig = {
   activeClickId: "click-ripple",
   launchAtStartup: false,
   silentStart: true,
+  cursor: {
+    enabled: false,
+    rootDirectory: "",
+    mode: "scheme",
+    activeSetId: "",
+    disabledRoles: [],
+    selections: {},
+  },
   trails: [
     trail({
       id: "trail-nebula",
