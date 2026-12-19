@@ -38,6 +38,7 @@ pub enum CursorRole {
 }
 
 impl CursorRole {
+    #[cfg(windows)]
     pub const ALL: [Self; 15] = [
         Self::Arrow,
         Self::Help,
