@@ -244,7 +244,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
 .cursor-apply-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 16px; padding: 12px 14px; border: 1px solid rgba(139,123,255,.2); border-radius: 9px; background: rgba(139,123,255,.045); }
 .cursor-apply-bar > span { color: #929bb0; font-size: 11px; line-height: 1.6; }
 .cursor-apply-button { min-width: 148px; height: 36px; flex: 0 0 auto; font-size: 12px; }
-.cursor-custom-panel { min-width: 0; padding: 20px; }
+.cursor-custom-panel { min-width: 0; padding: 18px; }
 .cursor-role-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
 .cursor-role-tab { position: relative; display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 38px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.015); color: #929bb0; font-size: 10px; text-align: left; }
 .cursor-role-tab > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -252,17 +252,21 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
 .cursor-role-tab.active { border-color: rgba(139,123,255,.42); background: rgba(139,123,255,.11); color: #cbc3ff; }
 .cursor-role-tab.active > i { color: #ad9fff; }
 .cursor-tab-symbol { width: 16px; flex: 0 0 16px; color: #b4a9f4; font-family: "Segoe UI Symbol", sans-serif; font-size: 16px; text-align: center; }
-.cursor-current-bar { display: flex; align-items: center; gap: 13px; margin-top: 18px; padding: 13px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.018); }
+.cursor-current-row { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(220px, 1fr); gap: 12px; margin-top: 14px; }
+.cursor-current-bar { display: flex; align-items: center; gap: 13px; min-width: 0; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.018); }
+.cursor-current-row .cursor-asset-card.system-default { height: 100%; }
 .cursor-current-copy { min-width: 0; }
 .cursor-current-copy strong, .cursor-current-copy small { display: block; }
 .cursor-current-copy strong { color: #d0d5e4; font-size: 13px; font-weight: 500; }
 .cursor-current-copy small { margin-top: 6px; color: #818aa0; font-size: 11px; line-height: 1.5; }
-.cursor-custom-assets { display: flex; flex-direction: column; gap: 18px; margin-top: 18px; }
-.cursor-asset-group { min-width: 0; }
-.cursor-asset-group h3 { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; color: #b7bed0; font-size: 12px; font-weight: 500; }
-.cursor-asset-group h3 small { color: #727b91; font-size: 9px; font-weight: 400; }
-.cursor-asset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.cursor-custom-assets { margin-top: 14px; }
+.cursor-asset-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .cursor-asset-card { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 76px; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.014); text-align: left; }
+.cursor-asset-grid .cursor-asset-card { gap: 8px; min-height: 62px; padding: 8px; }
+.cursor-asset-grid .cursor-asset-preview { width: 42px; height: 42px; flex-basis: 42px; border-radius: 8px; }
+.cursor-asset-grid .cursor-asset-preview img { width: 36px; height: 36px; }
+.cursor-asset-grid .cursor-placeholder { font-size: 24px; }
+.cursor-asset-grid .cursor-asset-copy small { margin-top: 4px; }
 .cursor-asset-card:hover { border-color: rgba(139,123,255,.28); background: rgba(139,123,255,.035); }
 .cursor-asset-card.active { border-color: rgba(139,123,255,.48); background: rgba(139,123,255,.1); }
 .cursor-asset-card.system-default { width: 100%; min-height: 68px; }
@@ -319,7 +323,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
 @media (max-width: 1100px) {
   .cursor-scheme-layout { grid-template-columns: 190px minmax(0, 1fr); gap: 14px; }
   .cursor-role-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cursor-asset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cursor-asset-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .cursor-role-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 

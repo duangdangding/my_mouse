@@ -604,7 +604,7 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
     const title = make<HTMLDivElement>("div");
     const role = CURSOR_ROLES.find((item) => item.id === selectedRole)!;
     const current = selectedAsset(selectedRole);
-    title.append(make("strong", "", "逐项自定义"), make("small", "", "每个标签对应一种系统指针，可从全部套装中自由选择"));
+    title.append(make("strong", "", "逐项自定义"), make("small", "", "每个标签对应一种系统指针，仅显示全部套装中匹配当前类型的图标"));
     heading.append(title, make("span", "settings-icon", "✦"));
     const tabs = make<HTMLDivElement>("div", "cursor-role-tabs");
     tabs.setAttribute("role", "tablist");
@@ -633,7 +633,6 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
     );
     currentBar.append(currentCopy);
 
-    const assetsArea = make<HTMLDivElement>("div", "cursor-custom-assets");
     const defaultButton = make<HTMLButtonElement>(
       "button",
       `cursor-asset-card system-default${!isEnabled(selectedRole) ? " active" : ""}`,
@@ -644,32 +643,21 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
     defaultCopy.append(make("strong", "", "系统默认"), make("small", "", "不为此类指针启用自定义图标"));
     defaultButton.append(defaultCopy, make("i", "cursor-asset-check", !isEnabled(selectedRole) ? "✓" : ""));
     defaultButton.addEventListener("click", () => selectAsset(selectedRole));
-    assetsArea.append(defaultButton);
+    const currentRow = make<HTMLDivElement>("div", "cursor-current-row");
+    currentRow.append(currentBar, defaultButton);
 
-    const assets = allAssets();
+    const assetsArea = make<HTMLDivElement>("div", "cursor-custom-assets");
+    const assets = allAssets().filter((asset) => asset.role === selectedRole);
     const totalAssetPages = Math.max(1, Math.ceil(assets.length / CURSOR_ASSET_PAGE_SIZE));
     assetPage = Math.min(Math.max(assetPage, 1), totalAssetPages);
     const assetPageStart = (assetPage - 1) * CURSOR_ASSET_PAGE_SIZE;
     const visibleAssets = assets.slice(assetPageStart, assetPageStart + CURSOR_ASSET_PAGE_SIZE);
     if (!assets.length) {
-      assetsArea.append(make<HTMLDivElement>("div", "cursor-custom-empty", "暂无可选图标，请先导入 ZIP／RAR 套装或添加指针文件。"));
+      assetsArea.append(make<HTMLDivElement>("div", "cursor-custom-empty", `暂无“${role.label}”类型的可选图标，请先导入包含该类型指针的 ZIP／RAR 套装或添加对应指针文件。`));
     }
-    const setsById = new Map((library?.sets ?? []).map((set) => [set.id, set]));
-    const visibleGroups = new Map<string, { set: CursorSet | undefined; assets: CursorAsset[] }>();
-    for (const asset of visibleAssets) {
-      const group = visibleGroups.get(asset.setId) ?? { set: setsById.get(asset.setId), assets: [] };
-      group.assets.push(asset);
-      visibleGroups.set(asset.setId, group);
-    }
-    for (const { set, assets: groupAssets } of visibleGroups.values()) {
-      const group = make<HTMLDivElement>("section", "cursor-asset-group");
-      const groupTitle = make<HTMLHeadingElement>("h3", "", set?.name ?? "未知套装");
-      const count = set && groupAssets.length !== set.assets.length
-        ? `${groupAssets.length}/${set.assets.length} 个图标`
-        : `${groupAssets.length} 个图标`;
-      groupTitle.append(make("small", "", count));
+    if (visibleAssets.length) {
       const grid = make<HTMLDivElement>("div", "cursor-asset-grid");
-      for (const asset of groupAssets) {
+      for (const asset of visibleAssets) {
         const selected = options.config.cursor.selections[selectedRole] === asset.id && !isDisabled(selectedRole);
         const button = make<HTMLButtonElement>("button", `cursor-asset-card${selected ? " active" : ""}`);
         button.type = "button";
@@ -681,10 +669,9 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
         button.addEventListener("click", () => selectAsset(selectedRole, asset));
         grid.append(button);
       }
-      group.append(groupTitle, grid);
-      assetsArea.append(group);
+      assetsArea.append(grid);
     }
-    panel.append(heading, tabs, currentBar, assetsArea);
+    panel.append(heading, tabs, currentRow, assetsArea);
     if (totalAssetPages > 1) {
       panel.append(paginationControls(assetPage, totalAssetPages, "指针图标", (pageNumber) => {
         assetPage = pageNumber;
