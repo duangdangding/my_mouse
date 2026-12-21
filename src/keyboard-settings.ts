@@ -80,7 +80,7 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
 
   const refresh = async (): Promise<void> => {
     if (!isTauri) {
-      loadError = "网页预览仅展示键盘声音设置，请在桌面应用中导入、试听和使用全局按键声音。";
+      loadError = "网页预览仅展示键盘音效设置，请在桌面应用中导入、试听和使用全局按键音效。";
       render();
       return;
     }
@@ -154,7 +154,7 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
       if (save) options.changed();
       if (save && file && clip.endMs === MAX_CLIP_MS) {
         const duration = durations.get(durationKey(file)) ?? 0;
-        if (duration > MAX_CLIP_MS) options.toast("声音已选择，并自动截取前 3 秒");
+        if (duration > MAX_CLIP_MS) options.toast("音效已选择，并自动截取前 3 秒");
       }
     });
   };
@@ -163,10 +163,10 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
     void runAction(async () => {
       const { open } = await import("@tauri-apps/plugin-dialog");
       const selected = await open({
-        title: "选择键盘按键声音",
+        title: "选择键盘按键音效",
         multiple: false,
         defaultPath: library?.rootDirectory,
-        filters: [{ name: "声音文件", extensions: ["wav", "mp3", "m4a", "aac"] }],
+        filters: [{ name: "音效文件", extensions: ["wav", "mp3", "m4a", "aac"] }],
       });
       if (typeof selected !== "string") return;
       const result = await invoke<SoundImportResult>("import_sound", {
@@ -182,7 +182,7 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
         keyboard.enabled = true;
         options.changed();
       }
-      options.toast(duration > MAX_CLIP_MS ? "声音已导入，并自动截取前 3 秒" : "声音已导入");
+      options.toast(duration > MAX_CLIP_MS ? "音效已导入，并自动截取前 3 秒" : "音效已导入");
     });
   };
 
@@ -218,9 +218,9 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
 
     const fileRow = make<HTMLDivElement>("div", "sound-file-row");
     const select = make<HTMLSelectElement>("select", "sound-file-select");
-    select.setAttribute("aria-label", `${title}声音文件`);
+    select.setAttribute("aria-label", `${title}音效文件`);
     select.disabled = busy || loading || !isTauri;
-    const empty = make<HTMLOptionElement>("option", "", library?.files.length ? "无声" : "声音库为空，请先导入");
+    const empty = make<HTMLOptionElement>("option", "", library?.files.length ? "无声" : "音效库为空，请先导入");
     empty.value = "";
     select.append(empty);
     for (const file of library?.files ?? []) {
@@ -267,7 +267,7 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
     card.append(trim);
     const detail = make<HTMLDivElement>("div", "sound-clip-detail");
     detail.append(
-      make("span", "", duration ? `原声 ${(duration / 1000).toFixed(2)} 秒` : clip.file ? "原声时长将在选择后读取" : "未选择声音"),
+      make("span", "", duration ? `原声 ${(duration / 1000).toFixed(2)} 秒` : clip.file ? "原声时长将在选择后读取" : "未选择音效"),
       make("strong", "", `播放 ${(Math.max(0, clip.endMs - clip.startMs) / 1000).toFixed(2)} 秒`),
     );
     card.append(detail);
@@ -302,7 +302,7 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
     const clear = make<HTMLButtonElement>("button", "text-button", "设为无声");
     clear.type = "button";
     clear.disabled = busy || !clip.file;
-    clear.title = save ? "所有未单独设置的按键将不再播放声音" : "应用后，选中的按键将单独保持静音";
+    clear.title = save ? "所有未单独设置的按键将不再播放音效" : "应用后，选中的按键将单独保持静音";
     clear.addEventListener("click", () => chooseFile(clip, "", save));
     actions.append(preview, clear);
     card.append(actions);
@@ -313,13 +313,13 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
     const card = make<HTMLDivElement>("div", "settings-card sound-resource-card");
     const heading = make<HTMLDivElement>("div", "settings-card-head");
     const title = make<HTMLDivElement>("div");
-    title.append(make("strong", "", "共享声音资源目录"), make("small", "", "鼠标和键盘共用 WAV、MP3、M4A、AAC 声音库；单个文件最大 32 MB"));
+    title.append(make("strong", "", "共享音效资源目录"), make("small", "", "鼠标和键盘共用 WAV、MP3、M4A、AAC 音效库；单个文件最大 32 MB"));
     heading.append(title, make("span", "settings-icon", "♫"));
-    const path = make<HTMLElement>("code", "config-path", loading ? "正在读取声音目录…" : library?.rootDirectory ?? "网页预览无法读取桌面声音目录");
+    const path = make<HTMLElement>("code", "config-path", loading ? "正在读取音效目录…" : library?.rootDirectory ?? "网页预览无法读取桌面音效目录");
     path.title = library?.rootDirectory ?? "";
     const note = make<HTMLParagraphElement>("p", "sound-resource-note", library
-      ? `已发现 ${library.files.length} 个声音文件${library.isCustom ? "，当前使用自定义目录。" : "，当前使用默认目录。"}`
-      : "导入时会复制音频并保留原文件，所有声音和按键配置仅保存在本机。");
+      ? `已发现 ${library.files.length} 个音效文件${library.isCustom ? "，当前使用自定义目录。" : "，当前使用默认目录。"}`
+      : "导入时会复制音频并保留原文件，所有音效和按键配置仅保存在本机。");
     const actions = make<HTMLDivElement>("div", "sound-resource-actions");
     const openButton = make<HTMLButtonElement>("button", "secondary-button", "打开目录");
     const changeButton = make<HTMLButtonElement>("button", "secondary-button", "更改目录");
@@ -340,7 +340,7 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
     changeButton.addEventListener("click", () => void runAction(async () => {
       const { open } = await import("@tauri-apps/plugin-dialog");
       const selected = await open({
-        title: "选择共享声音资源目录",
+        title: "选择共享音效资源目录",
         directory: true,
         multiple: false,
         canCreateDirectories: true,
@@ -351,14 +351,14 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
       library = await invoke<SoundLibrary>("get_sound_library", { rootDirectory: selected });
       loadError = "";
       update();
-      options.toast("共享声音资源目录已更改");
+      options.toast("共享音效资源目录已更改");
     }));
     resetButton.addEventListener("click", () => void runAction(async () => {
       sound.rootDirectory = "";
       library = await invoke<SoundLibrary>("get_sound_library", { rootDirectory: "" });
       loadError = "";
       update();
-      options.toast("已恢复默认声音目录，原目录和文件仍保留");
+      options.toast("已恢复默认音效目录，原目录和文件仍保留");
     }));
     refreshButton.addEventListener("click", () => void refresh());
     actions.append(openButton, changeButton, resetButton, refreshButton);
@@ -370,8 +370,8 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
     const card = make<HTMLDivElement>("div", "settings-card sound-master-card");
     const row = make<HTMLDivElement>("div", "sound-master-row");
     const copy = make<HTMLDivElement>("div", "toggle-copy");
-    copy.append(make("strong", "", "启用键盘按键声音"), make("small", "", "独立于鼠标声音；受“通用设置 → 启用鼠标特效”总开关控制"));
-    row.append(copy, toggle(keyboard.enabled, "启用键盘按键声音", (value) => {
+    copy.append(make("strong", "", "启用键盘按键音效"), make("small", "", "独立于鼠标音效；受“通用设置 → 启用鼠标特效”总开关控制"));
+    row.append(copy, toggle(keyboard.enabled, "启用键盘按键音效", (value) => {
       keyboard.enabled = value;
       update();
     }));
@@ -407,11 +407,11 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
     const card = make<HTMLDivElement>("div", "settings-card keyboard-scheme-card");
     const head = make<HTMLDivElement>("div", "settings-card-head");
     const title = make<HTMLDivElement>("div");
-    title.append(make("strong", "", "声音方案"), make("small", "", "每套方案独立保存全体声音和按键覆盖，修改会自动保存到当前方案"));
+    title.append(make("strong", "", "音效方案"), make("small", "", "每套方案独立保存全体音效和按键覆盖，修改会自动保存到当前方案"));
     head.append(title, make("span", "keyboard-scheme-count", `${keyboard.schemes.length} / ${MAX_SCHEMES}`));
     const controls = make<HTMLDivElement>("div", "keyboard-scheme-controls");
     const select = make<HTMLSelectElement>("select", "cursor-custom-scheme-select");
-    select.setAttribute("aria-label", "当前键盘声音方案");
+    select.setAttribute("aria-label", "当前键盘音效方案");
     select.disabled = busy;
     for (const scheme of keyboard.schemes) {
       const option = make<HTMLOptionElement>("option", "", scheme.name);
@@ -447,14 +447,14 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
       render();
     });
     remove.addEventListener("click", () => {
-      if (keyboard.schemes.length <= 1 || !window.confirm(`确定删除声音方案“${activeScheme().name}”吗？`)) return;
+      if (keyboard.schemes.length <= 1 || !window.confirm(`确定删除音效方案“${activeScheme().name}”吗？`)) return;
       const index = keyboard.schemes.findIndex((scheme) => scheme.id === activeScheme().id);
       keyboard.schemes.splice(index, 1);
       keyboard.activeSchemeId = keyboard.schemes[Math.max(0, index - 1)].id;
       selectedKeys.clear();
       syncGroupDraft();
       update();
-      options.toast("声音方案已删除");
+      options.toast("音效方案已删除");
     });
     actions.append(create, rename, remove);
     controls.append(select, actions);
@@ -471,7 +471,7 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
       input.value = schemeNameDraft;
       input.maxLength = 16;
       input.placeholder = "输入方案名称";
-      input.setAttribute("aria-label", "声音方案名称");
+      input.setAttribute("aria-label", "音效方案名称");
       input.addEventListener("input", () => { schemeNameDraft = input.value; });
       const confirm = make<HTMLButtonElement>("button", "primary-button", schemeFormMode === "create" ? "创建" : "保存");
       confirm.type = "submit";
@@ -525,7 +525,7 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
     const card = make<HTMLDivElement>("div", "settings-card sound-target-card keyboard-target-card");
     const head = make<HTMLDivElement>("div", "sound-target-head");
     const copy = make<HTMLDivElement>("div");
-    copy.append(make("strong", "", "按键独立声音"), make("small", "", "点击按键可多选，再一次性应用相同声音；只选一个按键即可单独设置"));
+    copy.append(make("strong", "", "按键独立音效"), make("small", "", "点击按键可多选，再一次性应用相同音效；只选一个按键即可单独设置"));
     head.append(copy, make("span", "keyboard-selected-count", `已选 ${selectedKeys.size} 键`));
     card.append(head);
 
@@ -574,7 +574,7 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
         button.classList.toggle("customized", customized);
         button.setAttribute("aria-pressed", String(selectedKeys.has(key.code)));
         const clip = activeScheme().keyClips[key.code];
-        button.title = `${key.code}${clip ? ` · ${clip.file || "独立静音"}` : " · 使用全体声音"}`;
+        button.title = `${key.code}${clip ? ` · ${clip.file || "独立静音"}` : " · 使用全体音效"}`;
         if (customized) button.append(make("i", "keyboard-key-badge", selectedKeys.has(key.code) ? "✓" : "•"));
         button.addEventListener("click", () => changeSelection(key.code));
         grid.append(button);
@@ -593,12 +593,12 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
       const editor = clipEditor(
         groupDraft,
         `设置 ${selectedKeys.size} 个选中按键`,
-        `以第一个选中按键的当前声音为基础：${labels}${suffix}`,
+        `以第一个选中按键的当前音效为基础：${labels}${suffix}`,
         false,
       );
       const applyBar = make<HTMLDivElement>("div", "keyboard-apply-bar");
       const apply = make<HTMLButtonElement>("button", "primary-button", `应用到 ${selectedKeys.size} 个按键`);
-      const restore = make<HTMLButtonElement>("button", "secondary-button", "恢复全体声音");
+      const restore = make<HTMLButtonElement>("button", "secondary-button", "恢复全体音效");
       apply.type = "button";
       restore.type = "button";
       apply.disabled = busy;
@@ -607,14 +607,14 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
         for (const code of selectedKeys) activeScheme().keyClips[code] = structuredClone(groupDraft);
         keyboard.enabled = true;
         update();
-        options.toast(`已应用声音到 ${selectedKeys.size} 个按键`);
+        options.toast(`已应用音效到 ${selectedKeys.size} 个按键`);
       });
-      restore.title = "删除这些按键的独立设置，恢复使用全体默认声音";
+      restore.title = "删除这些按键的独立设置，恢复使用全体默认音效";
       restore.addEventListener("click", () => {
         for (const code of selectedKeys) delete activeScheme().keyClips[code];
         syncGroupDraft();
         update();
-        options.toast("选中按键已恢复使用全体声音");
+        options.toast("选中按键已恢复使用全体音效");
       });
       applyBar.append(apply, restore);
       editor.append(applyBar);
@@ -623,7 +623,7 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
       card.append(make("div", "keyboard-selection-empty", "从上方选择一个或多个按键。带圆点的按键已有独立设置，选择“无声”并应用可让指定按键单独静音。"));
     }
     const tip = make<HTMLDivElement>("div", "sound-trim-tip");
-    tip.append(make("span", "", "✂"), make("p", "", "键盘声音按下时立即播放，每段最长 3 秒。独立设置优先于全体声音；恢复全体声音会删除按键覆盖，独立静音则会保留一条无声覆盖。自动重复按键会连续播放，并发音源过多时自动停止最早的一段。"));
+    tip.append(make("span", "", "✂"), make("p", "", "键盘音效按下时立即播放，每段最长 3 秒。独立设置优先于全体音效；恢复全体音效会删除按键覆盖，独立静音则会保留一条无声覆盖。自动重复按键会连续播放，并发音源过多时自动停止最早的一段。"));
     card.append(tip);
     return card;
   };
@@ -635,9 +635,9 @@ export function keyboardSettings(options: KeyboardSettingsOptions): HTMLElement 
     const unified = make<HTMLDivElement>("div", "settings-card sound-target-card keyboard-unified-card");
     const head = make<HTMLDivElement>("div", "sound-target-head");
     const copy = make<HTMLDivElement>("div");
-    copy.append(make("strong", "", "全体按键统一声音"), make("small", "", "所有没有独立设置的按键都使用这段声音；修改后直接保存到当前方案"));
+    copy.append(make("strong", "", "全体按键统一音效"), make("small", "", "所有没有独立设置的按键都使用这段音效；修改后直接保存到当前方案"));
     head.append(copy);
-    unified.append(head, clipEditor(activeScheme().defaultClip, "全体默认声音", "统一设置全部按键的基础声音", true));
+    unified.append(head, clipEditor(activeScheme().defaultClip, "全体默认音效", "统一设置全部按键的基础音效", true));
     page.append(unified, keySelectionCard());
   });
 

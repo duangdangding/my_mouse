@@ -3,6 +3,7 @@ mod config;
 mod cursor;
 mod input;
 mod keyboard;
+mod playback;
 mod sound;
 
 use config::{AppConfig, ConfigStore};
@@ -198,21 +199,49 @@ async fn import_cursor_archive(
 async fn get_sound_library(root_directory: String) -> Result<SoundLibrary, String> {
     tauri::async_runtime::spawn_blocking(move || sound::scan_library(&root_directory))
         .await
-        .map_err(|error| format!("声音扫描任务失败：{error}"))?
+        .map_err(|error| format!("音效扫描任务失败：{error}"))?
 }
 
 #[tauri::command]
 async fn import_sound(root_directory: String, source_path: String) -> Result<SoundImportResult, String> {
     tauri::async_runtime::spawn_blocking(move || sound::import_sound(&root_directory, &source_path))
         .await
-        .map_err(|error| format!("声音导入任务失败：{error}"))?
+        .map_err(|error| format!("音效导入任务失败：{error}"))?
 }
 
 #[tauri::command]
 async fn read_sound(root_directory: String, file: String) -> Result<SoundAudio, String> {
     tauri::async_runtime::spawn_blocking(move || sound::read_sound(&root_directory, &file))
         .await
-        .map_err(|error| format!("声音读取任务失败：{error}"))?
+        .map_err(|error| format!("音效读取任务失败：{error}"))?
+}
+
+#[tauri::command]
+async fn play_sound(
+    root_directory: String,
+    file: String,
+    start_ms: u32,
+    end_ms: u32,
+    maximum_ms: u32,
+    volume: f32,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        playback::play(
+            root_directory,
+            file,
+            start_ms,
+            end_ms,
+            maximum_ms,
+            volume,
+        )
+    })
+    .await
+    .map_err(|error| format!("音效播放任务失败：{error}"))?
+}
+
+#[tauri::command]
+fn stop_sounds() {
+    playback::stop();
 }
 
 #[tauri::command]
@@ -504,6 +533,8 @@ pub fn run() {
             get_sound_library,
             import_sound,
             read_sound,
+            play_sound,
+            stop_sounds,
             show_settings,
             main_window_ready,
             get_platform,

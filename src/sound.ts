@@ -13,14 +13,12 @@ interface PendingClick {
   timer: number;
 }
 
-const MAX_ACTIVE_SOUNDS = 24;
 const MAX_MOUSE_CLIP_SECONDS = 5;
 const MAX_KEYBOARD_CLIP_SECONDS = 3;
 
 export class SoundEngine {
   private context?: AudioContext;
   private buffers = new Map<string, Promise<AudioBuffer>>();
-  private active = new Set<AudioBufferSourceNode>();
   private config?: AppConfig;
   private pending?: PendingClick;
   private generation = 0;
@@ -36,12 +34,12 @@ export class SoundEngine {
   }
 
   async preview(config: SoundConfig, clip: SoundClip): Promise<void> {
-    if (!clip.file) throw new Error("请先选择声音文件");
+    if (!clip.file) throw new Error("请先选择音效文件");
     await this.play(config, clip);
   }
 
   async previewKeyboard(config: SoundConfig, clip: SoundClip): Promise<void> {
-    if (!clip.file) throw new Error("请先选择声音文件");
+    if (!clip.file) throw new Error("请先选择音效文件");
     await this.play(config, clip, undefined, MAX_KEYBOARD_CLIP_SECONDS, config.keyboard.volume);
   }
 
@@ -54,7 +52,7 @@ export class SoundEngine {
     if (!clip?.file) return;
     const generation = this.generation;
     void this.play(config.sound, clip, generation, MAX_KEYBOARD_CLIP_SECONDS, keyboard.volume).catch((error) => {
-      console.error("键盘声音播放失败", error);
+      console.error("键盘音效播放失败", error);
     });
   }
 
@@ -84,14 +82,11 @@ export class SoundEngine {
       clearTimeout(this.pending.timer);
       this.pending = undefined;
     }
-    for (const source of this.active) {
-      try {
-        source.stop();
-      } catch {
-        // 已结束的音源无需重复停止。
-      }
+    if (isTauri) {
+      void invoke("stop_sounds").catch((error) => {
+        console.error("停止音效失败", error);
+      });
     }
-    this.active.clear();
   }
 
   private flushPending(): void {
@@ -109,12 +104,12 @@ export class SoundEngine {
     if (!clip.file) return;
     const generation = this.generation;
     void this.play(config.sound, clip, generation).catch((error) => {
-      console.error("鼠标声音播放失败", error);
+      console.error("鼠标音效播放失败", error);
     });
   }
 
   private async ensureContext(): Promise<AudioContext> {
-    if (!isTauri) throw new Error("网页预览仅展示声音设置，请在桌面应用中播放");
+    if (!isTauri) throw new Error("网页预览仅展示音效设置，请在桌面应用中播放");
     if (!this.context) this.context = new AudioContext();
     if (this.context.state === "suspended") await this.context.resume();
     return this.context;
@@ -147,34 +142,17 @@ export class SoundEngine {
     maximumSeconds = MAX_MOUSE_CLIP_SECONDS,
     volume = config.volume,
   ): Promise<void> {
-    const context = await this.ensureContext();
-    const buffer = await this.loadBuffer(config.rootDirectory, clip.file);
+    if (!isTauri) throw new Error("网页预览仅展示音效设置，请在桌面应用中播放");
     if (expectedGeneration !== undefined && expectedGeneration !== this.generation) return;
-    const start = Math.min(buffer.duration, Math.max(0, clip.startMs / 1000));
-    const requestedEnd = clip.endMs > clip.startMs ? clip.endMs / 1000 : start + maximumSeconds;
-    const end = Math.min(buffer.duration, start + maximumSeconds, Math.max(start, requestedEnd));
-    const duration = end - start;
-    if (duration <= 0) throw new Error("裁剪区间为空，请调整声音起止时间");
-    if (this.active.size >= MAX_ACTIVE_SOUNDS) {
-      const oldest = this.active.values().next().value as AudioBufferSourceNode | undefined;
-      if (oldest) {
-        oldest.stop();
-        this.active.delete(oldest);
-      }
-    }
-    const source = context.createBufferSource();
-    const gain = context.createGain();
-    source.buffer = buffer;
-    gain.gain.value = Math.max(0, Math.min(1, volume * clip.volume));
-    source.connect(gain);
-    gain.connect(context.destination);
-    this.active.add(source);
-    source.onended = () => {
-      this.active.delete(source);
-      source.disconnect();
-      gain.disconnect();
-    };
-    source.start(0, start, duration);
+    // 原生输出不依赖后台覆盖层的用户手势，试听与全局输入使用同一条播放链路。
+    await invoke("play_sound", {
+      rootDirectory: config.rootDirectory,
+      file: clip.file,
+      startMs: clip.startMs,
+      endMs: clip.endMs,
+      maximumMs: Math.round(maximumSeconds * 1000),
+      volume: Math.max(0, Math.min(1, volume * clip.volume)),
+    });
   }
 }
 

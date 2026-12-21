@@ -64,7 +64,7 @@ export function soundSettings(options: SoundSettingsOptions): HTMLElement {
 
   const refresh = async (): Promise<void> => {
     if (!isTauri) {
-      loadError = "网页预览仅展示声音设置布局，请在桌面应用中导入和试听。";
+      loadError = "网页预览仅展示音效设置布局，请在桌面应用中导入和试听。";
       render();
       return;
     }
@@ -138,10 +138,10 @@ export function soundSettings(options: SoundSettingsOptions): HTMLElement {
     void runAction(async () => {
       const { open } = await import("@tauri-apps/plugin-dialog");
       const selected = await open({
-        title: "选择鼠标点击声音",
+        title: "选择鼠标点击音效",
         multiple: false,
         defaultPath: library?.rootDirectory,
-        filters: [{ name: "声音文件", extensions: ["wav", "mp3", "m4a", "aac"] }],
+        filters: [{ name: "音效文件", extensions: ["wav", "mp3", "m4a", "aac"] }],
       });
       if (typeof selected !== "string") return;
       const result = await invoke<SoundImportResult>("import_sound", {
@@ -156,7 +156,7 @@ export function soundSettings(options: SoundSettingsOptions): HTMLElement {
       clip.endMs = Math.min(5000, Math.max(1, duration));
       sound.enabled = true;
       update();
-      options.toast(duration > 5000 ? "声音已导入，并自动截取前 5 秒" : "声音已导入");
+      options.toast(duration > 5000 ? "音效已导入，并自动截取前 5 秒" : "音效已导入");
     });
   };
 
@@ -192,9 +192,9 @@ export function soundSettings(options: SoundSettingsOptions): HTMLElement {
 
     const fileRow = make<HTMLDivElement>("div", "sound-file-row");
     const select = make<HTMLSelectElement>("select", "sound-file-select");
-    select.setAttribute("aria-label", `${meta.title}声音文件`);
+    select.setAttribute("aria-label", `${meta.title}音效文件`);
     select.disabled = busy || loading || !isTauri;
-    const empty = make<HTMLOptionElement>("option", "", library?.files.length ? "无声" : "声音库为空，请先导入");
+    const empty = make<HTMLOptionElement>("option", "", library?.files.length ? "无声" : "音效库为空，请先导入");
     empty.value = "";
     select.append(empty);
     for (const file of library?.files ?? []) {
@@ -242,7 +242,7 @@ export function soundSettings(options: SoundSettingsOptions): HTMLElement {
     const detail = make<HTMLDivElement>("div", "sound-clip-detail");
     const selectedDuration = Math.max(0, clip.endMs - clip.startMs) / 1000;
     detail.append(
-      make("span", "", duration ? `原声 ${(duration / 1000).toFixed(2)} 秒` : clip.file ? "原声时长将在选择后读取" : "未选择声音"),
+      make("span", "", duration ? `原声 ${(duration / 1000).toFixed(2)} 秒` : clip.file ? "原声时长将在选择后读取" : "未选择音效"),
       make("strong", "", `播放 ${selectedDuration.toFixed(2)} 秒`),
     );
     card.append(detail);
@@ -275,7 +275,7 @@ export function soundSettings(options: SoundSettingsOptions): HTMLElement {
     preview.addEventListener("click", () => void runAction(async () => {
       await engine.preview(sound, sound[kind]);
     }));
-    const clear = make<HTMLButtonElement>("button", "text-button", "清除声音");
+    const clear = make<HTMLButtonElement>("button", "text-button", "清除音效");
     clear.type = "button";
     clear.disabled = busy || !clip.file;
     clear.title = "只清除此设置，不删除目录中的音频文件";
@@ -289,13 +289,13 @@ export function soundSettings(options: SoundSettingsOptions): HTMLElement {
     const card = make<HTMLDivElement>("div", "settings-card sound-resource-card");
     const heading = make<HTMLDivElement>("div", "settings-card-head");
     const title = make<HTMLDivElement>("div");
-    title.append(make("strong", "", "声音资源目录"), make("small", "", "支持 WAV、MP3、M4A、AAC，单个文件最大 32 MB；导入时会复制文件，原文件保留"));
+    title.append(make("strong", "", "音效资源目录"), make("small", "", "支持 WAV、MP3、M4A、AAC，单个文件最大 32 MB；导入时会复制文件，原文件保留"));
     heading.append(title, make("span", "settings-icon", "♫"));
-    const path = make<HTMLElement>("code", "config-path", loading ? "正在读取声音目录…" : library?.rootDirectory ?? "网页预览无法读取桌面声音目录");
+    const path = make<HTMLElement>("code", "config-path", loading ? "正在读取音效目录…" : library?.rootDirectory ?? "网页预览无法读取桌面音效目录");
     path.title = library?.rootDirectory ?? "";
     const note = make<HTMLParagraphElement>("p", "sound-resource-note", library
-      ? `已发现 ${library.files.length} 个声音文件${library.isCustom ? "，当前使用自定义目录。" : "，当前使用默认目录。"}`
-      : "可把所有鼠标音效集中存放到自己指定的本地目录。声音文件和裁剪设置都不会上传。");
+      ? `已发现 ${library.files.length} 个音效文件${library.isCustom ? "，当前使用自定义目录。" : "，当前使用默认目录。"}`
+      : "可把所有鼠标音效集中存放到自己指定的本地目录。音效文件和裁剪设置都不会上传。");
     const actions = make<HTMLDivElement>("div", "sound-resource-actions");
     const openButton = make<HTMLButtonElement>("button", "secondary-button", "打开目录");
     const changeButton = make<HTMLButtonElement>("button", "secondary-button", "更改目录");
@@ -316,7 +316,7 @@ export function soundSettings(options: SoundSettingsOptions): HTMLElement {
     changeButton.addEventListener("click", () => void runAction(async () => {
       const { open } = await import("@tauri-apps/plugin-dialog");
       const selected = await open({
-        title: "选择声音资源目录",
+        title: "选择音效资源目录",
         directory: true,
         multiple: false,
         canCreateDirectories: true,
@@ -327,14 +327,14 @@ export function soundSettings(options: SoundSettingsOptions): HTMLElement {
       library = await invoke<SoundLibrary>("get_sound_library", { rootDirectory: selected });
       loadError = "";
       update();
-      options.toast("声音资源目录已更改");
+      options.toast("音效资源目录已更改");
     }));
     resetButton.addEventListener("click", () => void runAction(async () => {
       sound.rootDirectory = "";
       library = await invoke<SoundLibrary>("get_sound_library", { rootDirectory: "" });
       loadError = "";
       update();
-      options.toast("已恢复默认声音目录，原目录和文件仍保留");
+      options.toast("已恢复默认音效目录，原目录和文件仍保留");
     }));
     refreshButton.addEventListener("click", () => void refresh());
     actions.append(openButton, changeButton, resetButton, refreshButton);
@@ -350,8 +350,8 @@ export function soundSettings(options: SoundSettingsOptions): HTMLElement {
     const master = make<HTMLDivElement>("div", "settings-card sound-master-card");
     const masterRow = make<HTMLDivElement>("div", "sound-master-row");
     const masterCopy = make<HTMLDivElement>("div", "toggle-copy");
-    masterCopy.append(make("strong", "", "启用鼠标点击声音"), make("small", "", "独立于点击视觉特效；受“通用设置 → 启用鼠标特效”总开关控制"));
-    masterRow.append(masterCopy, toggle(sound.enabled, "启用鼠标点击声音", (value) => {
+    masterCopy.append(make("strong", "", "启用鼠标点击音效"), make("small", "", "独立于点击视觉特效；受“通用设置 → 启用鼠标特效”总开关控制"));
+    masterRow.append(masterCopy, toggle(sound.enabled, "启用鼠标点击音效", (value) => {
       sound.enabled = value;
       update();
     }));
@@ -396,14 +396,14 @@ export function soundSettings(options: SoundSettingsOptions): HTMLElement {
     const targetCard = make<HTMLDivElement>("div", "settings-card sound-target-card");
     const targetHead = make<HTMLDivElement>("div", "sound-target-head");
     const targetCopy = make<HTMLDivElement>("div");
-    targetCopy.append(make("strong", "", "鼠标按键声音"), make("small", "", "分别配置左键单击、左键双击、右击和中键；每种操作独立选择音频、音量和裁剪区间"));
+    targetCopy.append(make("strong", "", "鼠标按键音效"), make("small", "", "分别配置左键单击、左键双击、右击和中键；每种操作独立选择音频、音量和裁剪区间"));
     targetHead.append(targetCopy);
     targetCard.append(targetHead);
     const slots = make<HTMLDivElement>("div", "sound-slot-grid");
     slots.append(soundSlot("single"), soundSlot("double"), soundSlot("right"), soundSlot("middle"));
     targetCard.append(slots);
     const tip = make<HTMLDivElement>("div", "sound-trim-tip");
-    tip.append(make("span", "", "✂"), make("p", "", "每段声音最长播放 5 秒。导入长音频时默认截取前 5 秒，可调整开始与结束时间；清除设置不会删除音频文件。为区分左键双击，左键单击音会等待所选双击间隔后播放；右击和中键立即播放。"));
+    tip.append(make("span", "", "✂"), make("p", "", "每段音效最长播放 5 秒。导入长音频时默认截取前 5 秒，可调整开始与结束时间；清除设置不会删除音频文件。为区分左键双击，左键单击音会等待所选双击间隔后播放；右击和中键立即播放。"));
     targetCard.append(tip);
     page.append(targetCard);
   });

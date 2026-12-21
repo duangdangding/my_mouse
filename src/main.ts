@@ -24,8 +24,8 @@ app.innerHTML = `
       <nav class="nav" aria-label="设置导航">
         <button class="nav-item active" data-tab="trail"><span class="nav-icon">✦</span>拖尾效果</button>
         <button class="nav-item" data-tab="click"><span class="nav-icon">◎</span>点击效果</button>
-        <button class="nav-item" data-tab="sound"><span class="nav-icon">♫</span>点击声音</button>
-        <button class="nav-item" data-tab="keyboard"><span class="nav-icon">⌨</span>键盘声音</button>
+        <button class="nav-item" data-tab="sound"><span class="nav-icon">♫</span>点击音效</button>
+        <button class="nav-item" data-tab="keyboard"><span class="nav-icon">⌨</span>键盘音效</button>
         <button class="nav-item" data-tab="cursor"><span class="nav-icon">↖</span>鼠标指针</button>
         <button class="nav-item" data-tab="general"><span class="nav-icon">⌁</span>通用设置</button>
         <button class="nav-item" data-tab="about"><span class="nav-icon">ⓘ</span>关于与更新</button>
@@ -58,8 +58,8 @@ let toastTimer = 0;
 const titles: Record<Tab, [string, string]> = {
   trail: ["拖尾效果", "让每一次移动，都留下恰到好处的光。"],
   click: ["点击效果", "为每一次按下，赋予清晰而轻盈的反馈。"],
-  sound: ["点击声音", "为左键单击、左键双击、右击和中键搭配声音。"],
-  keyboard: ["键盘声音", "统一设置全体按键，或为选中的按键搭配独立声音。"],
+  sound: ["点击音效", "为左键单击、左键双击、右击和中键搭配音效。"],
+  keyboard: ["键盘音效", "统一设置全体按键，或为选中的按键搭配独立音效。"],
   cursor: ["鼠标指针", "导入喜欢的指针套装，整套使用或逐项自由搭配。"],
   general: ["通用设置", "调整运行方式，在效果与性能之间取得平衡。"],
   about: ["关于与更新", "保持鼠标流光始终处于最新状态。"],

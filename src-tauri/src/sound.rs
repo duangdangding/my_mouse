@@ -56,13 +56,13 @@ fn resolve_root(configured: &str) -> Result<PathBuf, String> {
     } else {
         let path = PathBuf::from(configured.trim());
         if !path.is_absolute() {
-            return Err("声音目录必须是绝对路径".to_string());
+            return Err("音效目录必须是绝对路径".to_string());
         }
         path
     };
-    fs::create_dir_all(&root).map_err(|error| format!("无法创建声音目录：{error}"))?;
+    fs::create_dir_all(&root).map_err(|error| format!("无法创建音效目录：{error}"))?;
     if !root.is_dir() {
-        return Err("声音目录不是文件夹".to_string());
+        return Err("音效目录不是文件夹".to_string());
     }
     Ok(root)
 }
@@ -103,15 +103,15 @@ pub fn scan_library(configured_root: &str) -> Result<SoundLibrary, String> {
     let root = resolve_root(configured_root)?;
     let default = default_root()?;
     let mut files = Vec::new();
-    for entry in fs::read_dir(&root).map_err(|error| format!("无法读取声音目录：{error}"))? {
-        let entry = entry.map_err(|error| format!("无法读取声音文件：{error}"))?;
+    for entry in fs::read_dir(&root).map_err(|error| format!("无法读取音效目录：{error}"))? {
+        let entry = entry.map_err(|error| format!("无法读取音效文件：{error}"))?;
         let path = entry.path();
         if !path.is_file() || !supported(&path) {
             continue;
         }
         let metadata = entry
             .metadata()
-            .map_err(|error| format!("无法读取声音文件信息：{error}"))?;
+            .map_err(|error| format!("无法读取音效文件信息：{error}"))?;
         if metadata.len() == 0 || metadata.len() > MAX_SOUND_FILE_SIZE {
             continue;
         }
@@ -141,7 +141,7 @@ fn clean_file_name(source: &Path) -> Result<String, String> {
         .extension()
         .and_then(|value| value.to_str())
         .map(|value| value.to_ascii_lowercase())
-        .ok_or_else(|| "声音文件缺少扩展名".to_string())?;
+        .ok_or_else(|| "音效文件缺少扩展名".to_string())?;
     let stem = source
         .file_stem()
         .and_then(|value| value.to_str())
@@ -171,13 +171,13 @@ pub fn import_sound(configured_root: &str, source_path: &str) -> Result<SoundImp
     let root = resolve_root(configured_root)?;
     let source = PathBuf::from(source_path.trim());
     if !source.is_absolute() || !source.is_file() || !supported(&source) {
-        return Err("请选择 WAV、MP3、M4A 或 AAC 声音文件".to_string());
+        return Err("请选择 WAV、MP3、M4A 或 AAC 音效文件".to_string());
     }
     let metadata = source
         .metadata()
-        .map_err(|error| format!("无法读取声音文件：{error}"))?;
+        .map_err(|error| format!("无法读取音效文件：{error}"))?;
     if metadata.len() == 0 || metadata.len() > MAX_SOUND_FILE_SIZE {
-        return Err("声音文件不能为空，且大小不能超过 32 MB".to_string());
+        return Err("音效文件不能为空，且大小不能超过 32 MB".to_string());
     }
     let file_name = clean_file_name(&source)?;
     let mut destination = root.join(&file_name);
@@ -206,13 +206,13 @@ pub fn import_sound(configured_root: &str, source_path: &str) -> Result<SoundImp
                 break;
             }
         }
-        destination = available.ok_or_else(|| "声音目录中同名文件过多".to_string())?;
+        destination = available.ok_or_else(|| "音效目录中同名文件过多".to_string())?;
     }
-    fs::copy(&source, &destination).map_err(|error| format!("无法复制声音文件：{error}"))?;
+    fs::copy(&source, &destination).map_err(|error| format!("无法复制音效文件：{error}"))?;
     let file = destination
         .file_name()
         .and_then(|value| value.to_str())
-        .ok_or_else(|| "声音文件名无效".to_string())?
+        .ok_or_else(|| "音效文件名无效".to_string())?
         .to_string();
     Ok(SoundImportResult {
         file,
@@ -220,31 +220,36 @@ pub fn import_sound(configured_root: &str, source_path: &str) -> Result<SoundImp
     })
 }
 
-pub fn read_sound(configured_root: &str, file: &str) -> Result<SoundAudio, String> {
+pub(crate) fn read_file(configured_root: &str, file: &str) -> Result<(PathBuf, Vec<u8>), String> {
     if !safe_file_name(file) {
-        return Err("声音文件路径无效".to_string());
+        return Err("音效文件路径无效".to_string());
     }
     let root = resolve_root(configured_root)?;
     let path = root.join(file);
     let canonical_root = root
         .canonicalize()
-        .map_err(|error| format!("无法验证声音目录：{error}"))?;
+        .map_err(|error| format!("无法验证音效目录：{error}"))?;
     let canonical = path
         .canonicalize()
-        .map_err(|_| "找不到声音文件，请重新导入".to_string())?;
+        .map_err(|_| "找不到音效文件，请重新导入".to_string())?;
     if !canonical.starts_with(canonical_root) || !canonical.is_file() {
-        return Err("声音文件必须位于声音目录内".to_string());
+        return Err("音效文件必须位于音效目录内".to_string());
     }
     let metadata = canonical
         .metadata()
-        .map_err(|error| format!("无法读取声音文件信息：{error}"))?;
+        .map_err(|error| format!("无法读取音效文件信息：{error}"))?;
     if metadata.len() == 0 || metadata.len() > MAX_SOUND_FILE_SIZE {
-        return Err("声音文件不能为空，且大小不能超过 32 MB".to_string());
+        return Err("音效文件不能为空，且大小不能超过 32 MB".to_string());
     }
-    let bytes = fs::read(&canonical).map_err(|error| format!("无法读取声音文件：{error}"))?;
+    let bytes = fs::read(&canonical).map_err(|error| format!("无法读取音效文件：{error}"))?;
+    Ok((canonical, bytes))
+}
+
+pub fn read_sound(configured_root: &str, file: &str) -> Result<SoundAudio, String> {
+    let (path, bytes) = read_file(configured_root, file)?;
     Ok(SoundAudio {
         name: file.to_string(),
-        mime: mime(&canonical).to_string(),
+        mime: mime(&path).to_string(),
         data: BASE64_STANDARD.encode(bytes),
     })
 }
@@ -411,12 +416,12 @@ mod tests {
         fs::create_dir_all(&root).expect("测试目录应可创建");
         let source = root.join("source.wav");
         let library = root.join("library");
-        fs::write(&source, b"RIFF-test").expect("测试声音应可写入");
+        fs::write(&source, b"RIFF-test").expect("测试音效应可写入");
         let imported = import_sound(library.to_str().unwrap(), source.to_str().unwrap())
-            .expect("声音应可导入");
+            .expect("音效应可导入");
         assert_eq!(imported.file, "source.wav");
         assert_eq!(imported.library.files.len(), 1);
-        let audio = read_sound(library.to_str().unwrap(), &imported.file).expect("声音应可读取");
+        let audio = read_sound(library.to_str().unwrap(), &imported.file).expect("音效应可读取");
         assert_eq!(audio.mime, "audio/wav");
         assert!(read_sound(library.to_str().unwrap(), "../source.wav").is_err());
         let _ = fs::remove_dir_all(root);

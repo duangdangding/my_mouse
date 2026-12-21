@@ -27,6 +27,7 @@ ico = "0.6"
 png = "0.18"
 zip = { version = "9.3", default-features = false, features = ["deflate"] }
 unrar = "0.5.8"
+rodio = { version = "0.20.1", default-features = false, features = ["wav", "mp3", "symphonia-aac", "symphonia-isomp4"] }
 
 [dev-dependencies]
 crc32fast = "1"
