@@ -5,6 +5,7 @@
 - 本项目是 Windows／macOS 本地鼠标特效工具，使用 Tauri 2、Vanilla TypeScript 和 Rust，主包管理器为 npm。
 - 注释、界面文案和 Release notes 使用中文；前端不随意引入 UI 框架。
 - 设置窗口与 `overlay` 特效覆盖层保持分离。覆盖层必须鼠标穿透、不抢焦点，不能截获用户输入。
+- 左侧导航、右侧主内容区及页面内部列表在切换、搜索、翻页和重新渲染时均保留滚动位置，禁止自动回到顶部或滚动到指定区域；页面内部重建 DOM 时统一使用 `preserveContentScroll`，新增页面必须复用全局导航行为，不在单页中另写回顶或滚动补偿逻辑。
 - 鼠标回调只做必要的数据记录；新增绘制逻辑不得引入逐帧对象分配、实时阴影或无空闲停止的永久动画循环。
 - Windows 使用低级鼠标钩子；macOS 使用只读 `CGEventTap`，需要输入监控权限，不得拦截事件。
 - macOS 登录启动项使用 `~/Library/LaunchAgents/com.mouseglow.desktop.plist`，修改后下一次登录生效。

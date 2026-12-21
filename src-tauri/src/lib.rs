@@ -2,9 +2,12 @@ mod autostart;
 mod config;
 mod cursor;
 mod input;
+mod keyboard;
+mod sound;
 
 use config::{AppConfig, ConfigStore};
 use cursor::{CursorAssetPreview, CursorImportResult, CursorLibrary, CursorSet};
+use sound::{SoundAudio, SoundImportResult, SoundLibrary};
 use serde::Serialize;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
@@ -189,6 +192,27 @@ async fn import_cursor_archive(
     })
     .await
     .map_err(|error| format!("指针导入任务失败：{error}"))?
+}
+
+#[tauri::command]
+async fn get_sound_library(root_directory: String) -> Result<SoundLibrary, String> {
+    tauri::async_runtime::spawn_blocking(move || sound::scan_library(&root_directory))
+        .await
+        .map_err(|error| format!("声音扫描任务失败：{error}"))?
+}
+
+#[tauri::command]
+async fn import_sound(root_directory: String, source_path: String) -> Result<SoundImportResult, String> {
+    tauri::async_runtime::spawn_blocking(move || sound::import_sound(&root_directory, &source_path))
+        .await
+        .map_err(|error| format!("声音导入任务失败：{error}"))?
+}
+
+#[tauri::command]
+async fn read_sound(root_directory: String, file: String) -> Result<SoundAudio, String> {
+    tauri::async_runtime::spawn_blocking(move || sound::read_sound(&root_directory, &file))
+        .await
+        .map_err(|error| format!("声音读取任务失败：{error}"))?
 }
 
 #[tauri::command]
@@ -477,6 +501,9 @@ pub fn run() {
             get_cursor_set,
             get_cursor_previews,
             import_cursor_archive,
+            get_sound_library,
+            import_sound,
+            read_sound,
             show_settings,
             main_window_ready,
             get_platform,

@@ -32,6 +32,29 @@ export const DEFAULT_CONFIG: AppConfig = {
   activeClickId: "click-ripple",
   launchAtStartup: false,
   silentStart: true,
+  sound: {
+    enabled: false,
+    rootDirectory: "",
+    volume: 0.8,
+    doubleClickInterval: 250,
+    single: { file: "", startMs: 0, endMs: 5000, volume: 0.8 },
+    double: { file: "", startMs: 0, endMs: 5000, volume: 0.8 },
+    right: { file: "", startMs: 0, endMs: 5000, volume: 0.8 },
+    middle: { file: "", startMs: 0, endMs: 5000, volume: 0.8 },
+    keyboard: {
+      enabled: false,
+      volume: 0.8,
+      activeSchemeId: "keyboard-default",
+      schemes: [
+        {
+          id: "keyboard-default",
+          name: "默认方案",
+          defaultClip: { file: "", startMs: 0, endMs: 3000, volume: 0.8 },
+          keyClips: {},
+        },
+      ],
+    },
+  },
   cursor: {
     enabled: false,
     rootDirectory: "",

@@ -2,8 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { defaultConfig } from "./defaults";
 import { EffectsRenderer } from "./renderer";
+import { SoundEngine } from "./sound";
 import { isTauri } from "./types";
-import type { AppConfig, InputFrame, MouseButton, ScreenBounds } from "./types";
+import type { AppConfig, InputFrame, KeyboardInputEvent, MouseButton, ScreenBounds } from "./types";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#effects")!;
 let bounds: ScreenBounds = { x: 0, y: 0, width: innerWidth, height: innerHeight };
@@ -20,6 +21,8 @@ if (isTauri) {
   ]);
   bounds = initialBounds;
   renderer = new EffectsRenderer(canvas, config);
+  const sounds = new SoundEngine();
+  sounds.setConfig(config);
   resize();
   await listen<InputFrame>("mouse-input", (event) => {
     const x = event.payload.x - bounds.x;
@@ -27,9 +30,16 @@ if (isTauri) {
     renderer.pointerMove(x, y);
     for (const click of event.payload.clicks) {
       renderer.click(click.x - bounds.x, click.y - bounds.y, click.button);
+      sounds.click(click.button);
     }
   });
-  await listen<AppConfig>("config-changed", (event) => renderer.setConfig(event.payload));
+  await listen<KeyboardInputEvent[]>("keyboard-input", (event) => {
+    for (const key of event.payload) sounds.key(key.code);
+  });
+  await listen<AppConfig>("config-changed", (event) => {
+    renderer.setConfig(event.payload);
+    sounds.setConfig(event.payload);
+  });
   await listen<ScreenBounds>("overlay-bounds", (event) => {
     bounds = event.payload;
     resize();

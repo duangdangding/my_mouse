@@ -142,8 +142,6 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
   let setQuery = "";
   let setPage = 1;
   let assetPage = 1;
-  let resetSetListScroll = false;
-  let scrollAssetsIntoView = false;
   let schemeFormMode: "save" | "rename" | undefined;
   let schemeNameDraft = "";
   let focusSchemeName = false;
@@ -708,7 +706,6 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
     searchInput.addEventListener("input", () => {
       setQuery = searchInput.value;
       setPage = 1;
-      resetSetListScroll = true;
       render();
     });
     search.append(searchInput);
@@ -750,7 +747,6 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
     if (totalPages > 1) {
       setPanel.append(paginationControls(setPage, totalPages, "指针套装", (pageNumber) => {
         setPage = pageNumber;
-        resetSetListScroll = true;
         render();
       }));
     }
@@ -898,7 +894,6 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
     if (totalAssetPages > 1) {
       panel.append(paginationControls(assetPage, totalAssetPages, "指针图标", (pageNumber) => {
         assetPage = pageNumber;
-        scrollAssetsIntoView = true;
         render();
       }));
     }
@@ -943,16 +938,7 @@ export function cursorSettings(options: CursorSettingsOptions): HTMLElement {
     }
     if (scroller) scroller.scrollTop = scrollTop;
     const setList = page.querySelector<HTMLElement>(".cursor-set-list");
-    if (setList) setList.scrollTop = resetSetListScroll ? 0 : setListScrollTop;
-    resetSetListScroll = false;
-    if (scrollAssetsIntoView) {
-      const assetsArea = page.querySelector<HTMLElement>(".cursor-custom-assets");
-      if (scroller && assetsArea) {
-        const offset = assetsArea.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-        scroller.scrollTop = Math.max(0, scroller.scrollTop + offset - 12);
-      }
-      scrollAssetsIntoView = false;
-    }
+    if (setList) setList.scrollTop = setListScrollTop;
     if (searchFocused) {
       const input = page.querySelector<HTMLInputElement>(".cursor-set-search input");
       input?.focus();

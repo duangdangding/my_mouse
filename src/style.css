@@ -303,6 +303,87 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
 .cursor-platform-note strong { color: #d2bb8c; font-weight: 500; }
 .cursor-platform-note p { color: #9c927d; }
 
+.sound-page { display: flex; flex-direction: column; gap: 18px; max-width: 1100px; margin: 0 auto; }
+.sound-resource-card { padding-bottom: 18px; }
+.sound-resource-note { margin: 10px 0 0; color: #7f879e; font-size: 11px; line-height: 1.7; }
+.sound-resource-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 16px; }
+.sound-resource-actions .secondary-button { padding: 0 13px; }
+.sound-resource-actions .text-button { margin-left: auto; padding: 8px 3px; }
+.sound-error { padding: 13px 16px; border: 1px solid rgba(255,119,136,.2); border-radius: 10px; background: rgba(255,119,136,.035); color: #dca2ad; font-size: 11px; line-height: 1.7; }
+.sound-master-card { padding: 19px 22px 20px; }
+.sound-master-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.sound-master-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.sound-master-setting { display: grid; grid-template-columns: 100px minmax(0, 1fr) 48px; align-items: center; gap: 10px; color: #aab1c5; font-size: 11px; }
+.sound-master-setting b { color: #959eb4; font-size: 10px; font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; }
+.sound-master-setting .range-input { margin: 0; }
+.sound-target-card { padding: 20px 22px 22px; }
+.sound-target-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding-bottom: 17px; border-bottom: 1px solid var(--line); }
+.sound-target-head > div:first-child > strong, .sound-target-head > div:first-child > small { display: block; }
+.sound-target-head > div:first-child > strong { color: #d5d9e7; font-size: 14px; font-weight: 600; }
+.sound-target-head > div:first-child > small { max-width: 510px; margin-top: 7px; color: var(--muted); font-size: 10px; line-height: 1.7; }
+.sound-slot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 17px; }
+.sound-slot { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255,255,255,.014); }
+.sound-slot-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.sound-slot-heading strong, .sound-slot-heading small { display: block; }
+.sound-slot-heading strong { color: #cbd1e1; font-size: 13px; font-weight: 500; }
+.sound-slot-heading small { margin-top: 6px; color: #777f96; font-size: 9px; line-height: 1.6; }
+.sound-file-row { display: flex; gap: 8px; margin-top: 15px; }
+.sound-file-select { min-width: 0; height: 36px; flex: 1; padding: 0 26px 0 9px; border: 1px solid var(--line); border-radius: 7px; outline: 0; background: #1a1d2a; color: #c4cbdc; font-size: 10px; cursor: pointer; }
+.sound-file-select:focus-visible { border-color: var(--purple); }
+.sound-file-row .secondary-button { height: 36px; flex: 0 0 58px; padding: 0; }
+.sound-trim-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+.sound-time-field { display: block; min-width: 0; }
+.sound-time-field > span { display: block; margin-bottom: 7px; color: #858ea4; font-size: 9px; }
+.sound-time-input { display: flex; align-items: center; gap: 5px; height: 33px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: rgba(255,255,255,.025); }
+.sound-time-input:focus-within { border-color: rgba(139,123,255,.45); }
+.sound-time-input input { min-width: 0; width: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: #cbd2e2; font-size: 11px; font-variant-numeric: tabular-nums; appearance: textfield; }
+.sound-time-input input::-webkit-inner-spin-button { appearance: none; }
+.sound-time-input > span { flex: 0 0 auto; color: #6f788e; font-size: 9px; }
+.sound-time-input input:disabled { opacity: .4; }
+.sound-clip-detail { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 9px; color: #717b92; font-size: 9px; }
+.sound-clip-detail strong { color: #9b90d2; font-weight: 400; font-variant-numeric: tabular-nums; }
+.sound-volume-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) 33px; align-items: center; gap: 8px; margin-top: 16px; }
+.sound-volume-row > label { color: #858ea4; font-size: 9px; }
+.sound-volume-row .range-input { margin: 0; }
+.sound-volume-value { color: #959eb4; font-size: 9px; font-variant-numeric: tabular-nums; text-align: right; }
+.sound-slot-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; padding-top: 13px; border-top: 1px solid rgba(255,255,255,.045); }
+.sound-slot-actions .secondary-button { min-width: 130px; height: 34px; padding: 0 12px; font-size: 10px; }
+.sound-slot-actions .text-button { font-size: 10px; }
+.sound-trim-tip { display: flex; align-items: flex-start; gap: 10px; margin-top: 15px; padding: 11px 13px; border-radius: 8px; background: rgba(100,223,245,.025); color: #7d99a4; }
+.sound-trim-tip > span { flex: 0 0 auto; color: #7ed9e9; font-size: 15px; }
+.sound-trim-tip p { margin: 0; font-size: 10px; line-height: 1.75; }
+
+.keyboard-page { max-width: 1180px; }
+.keyboard-master-volume { grid-template-columns: 110px minmax(0, 1fr) 48px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.keyboard-scheme-card { padding: 18px 20px; }
+.keyboard-scheme-card .settings-card-head { margin-bottom: 14px; padding-bottom: 14px; }
+.keyboard-scheme-count, .keyboard-selected-count { flex: 0 0 auto; padding: 4px 8px; border-radius: 6px; background: rgba(139,123,255,.09); color: #aa9ced; font-size: 10px; font-weight: 400; }
+.keyboard-scheme-controls { display: flex; align-items: center; gap: 12px; }
+.keyboard-scheme-controls > .cursor-custom-scheme-select { max-width: 300px; }
+.keyboard-scheme-status { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; color: #9aa3b9; font-size: 10px; }
+.keyboard-scheme-status small { color: #727c93; font-size: 10px; }
+.keyboard-clip-limit { flex: 0 0 auto; padding: 3px 6px; border-radius: 5px; background: rgba(100,223,245,.06); color: #78b8c6; font-size: 9px; }
+.keyboard-unified-card > .keyboard-clip-editor { margin-top: 16px; }
+.keyboard-target-card > .keyboard-clip-editor { margin-top: 18px; border-color: rgba(139,123,255,.2); background: rgba(139,123,255,.025); }
+.keyboard-key-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.keyboard-key-toolbar .secondary-button { height: 34px; padding: 0 12px; font-size: 10px; }
+.keyboard-key-toolbar .secondary-button.active { border-color: rgba(139,123,255,.38); background: rgba(139,123,255,.1); color: #c6bdf8; }
+.keyboard-key-toolbar .text-button { margin-left: auto; padding: 7px 3px; }
+.keyboard-group-filter { min-width: 126px; height: 34px; padding: 0 28px 0 10px; border: 1px solid var(--line); border-radius: 7px; outline: 0; background: #1a1d2a; color: #b9c1d4; font-size: 10px; }
+.keyboard-key-groups { display: flex; flex-direction: column; gap: 16px; margin-top: 18px; }
+.keyboard-key-group h3 { margin: 0 0 9px; color: #7f899f; font-size: 10px; font-weight: 500; }
+.keyboard-key-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+.keyboard-key { position: relative; min-width: 0; height: 37px; padding: 0 7px; overflow: hidden; border: 1px solid var(--line); border-radius: 7px; background: rgba(255,255,255,.016); color: #a2acc0; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.keyboard-key:hover { border-color: rgba(139,123,255,.32); background: rgba(139,123,255,.045); color: #d0c9f4; }
+.keyboard-key.customized { border-color: rgba(100,223,245,.2); color: #b4cbd5; }
+.keyboard-key.selected { border-color: rgba(139,123,255,.52); background: rgba(139,123,255,.14); color: #d5ceff; box-shadow: inset 0 0 0 1px rgba(139,123,255,.08); }
+.keyboard-key-badge { position: absolute; top: 2px; right: 4px; color: #71c9da; font-size: 10px; font-style: normal; }
+.keyboard-key.selected .keyboard-key-badge { color: #c0b4ff; }
+.keyboard-empty, .keyboard-selection-empty { padding: 17px; border: 1px dashed var(--line); border-radius: 9px; color: #788298; font-size: 10px; line-height: 1.7; text-align: center; }
+.keyboard-selection-empty { margin-top: 18px; }
+.keyboard-apply-bar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 9px; margin-top: 15px; padding-top: 14px; border-top: 1px solid rgba(139,123,255,.13); }
+.keyboard-apply-bar .primary-button, .keyboard-apply-bar .secondary-button { min-width: 0; height: 36px; padding: 0 14px; font-size: 11px; }
+
 .about-layout { display: grid; grid-template-columns: minmax(350px, 1.4fr) minmax(220px, .8fr); gap: 18px; max-width: 900px; margin: 25px auto; }
 .about-card { display: flex; flex-direction: column; align-items: center; padding: 35px; text-align: center; }
 .about-mark { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 20px; background: linear-gradient(145deg, #a99bff, #6956e8); box-shadow: 0 12px 40px rgba(119,94,255,.22); color: white; font-size: 27px; }
@@ -348,6 +429,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
   .cursor-custom-scheme-select { width: 100%; max-width: none; }
   .cursor-custom-scheme-actions { justify-content: flex-start; }
   .cursor-custom-scheme-form { flex-wrap: wrap; }
+  .keyboard-scheme-controls { align-items: stretch; flex-direction: column; }
+  .keyboard-scheme-controls > .cursor-custom-scheme-select { width: 100%; max-width: none; }
+  .keyboard-scheme-controls .cursor-custom-scheme-actions { justify-content: flex-start; }
+  .keyboard-key-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
 @media (max-width: 900px) {
@@ -361,6 +446,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--purple); ou
   .cursor-apply-button { width: 100%; }
   .cursor-mode-button small { display: none; }
   .cursor-role-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .keyboard-key-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .keyboard-key-toolbar .text-button { margin-left: 0; }
 }
 
 @media (max-height: 760px) {

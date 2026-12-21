@@ -3,12 +3,14 @@ import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { readCustomImage } from "./custom-image";
 import { cursorSettings } from "./cursor-settings";
+import { keyboardSettings } from "./keyboard-settings";
+import { soundSettings } from "./sound-settings";
 import { defaultConfig, DEFAULT_CONFIG } from "./defaults";
 import { activeClick, activeTrail, isTauri } from "./types";
 import type { AppConfig, ClickPreset, ClickShape, EffectShape, TrailPreset, TrailShape } from "./types";
 import "./style.css";
 
-type Tab = "trail" | "click" | "cursor" | "general" | "about";
+type Tab = "trail" | "click" | "sound" | "keyboard" | "cursor" | "general" | "about";
 type SaveState = "saved" | "saving" | "error";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
@@ -22,6 +24,8 @@ app.innerHTML = `
       <nav class="nav" aria-label="设置导航">
         <button class="nav-item active" data-tab="trail"><span class="nav-icon">✦</span>拖尾效果</button>
         <button class="nav-item" data-tab="click"><span class="nav-icon">◎</span>点击效果</button>
+        <button class="nav-item" data-tab="sound"><span class="nav-icon">♫</span>点击声音</button>
+        <button class="nav-item" data-tab="keyboard"><span class="nav-icon">⌨</span>键盘声音</button>
         <button class="nav-item" data-tab="cursor"><span class="nav-icon">↖</span>鼠标指针</button>
         <button class="nav-item" data-tab="general"><span class="nav-icon">⌁</span>通用设置</button>
         <button class="nav-item" data-tab="about"><span class="nav-icon">ⓘ</span>关于与更新</button>
@@ -54,6 +58,8 @@ let toastTimer = 0;
 const titles: Record<Tab, [string, string]> = {
   trail: ["拖尾效果", "让每一次移动，都留下恰到好处的光。"],
   click: ["点击效果", "为每一次按下，赋予清晰而轻盈的反馈。"],
+  sound: ["点击声音", "为左键单击、左键双击、右击和中键搭配声音。"],
+  keyboard: ["键盘声音", "统一设置全体按键，或为选中的按键搭配独立声音。"],
   cursor: ["鼠标指针", "导入喜欢的指针套装，整套使用或逐项自由搭配。"],
   general: ["通用设置", "调整运行方式，在效果与性能之间取得平衡。"],
   about: ["关于与更新", "保持鼠标流光始终处于最新状态。"],
@@ -166,6 +172,33 @@ async function loadConfig(): Promise<AppConfig> {
     disabledRoles: parsed.cursor?.disabledRoles ?? [],
     selections: parsed.cursor?.selections ?? {},
   };
+  const keyboard = parsed.sound?.keyboard;
+  const defaultKeyboardScheme = DEFAULT_CONFIG.sound.keyboard.schemes[0];
+  const keyboardSchemes = (keyboard?.schemes ?? []).map((scheme) => ({
+    ...structuredClone(defaultKeyboardScheme),
+    ...scheme,
+    defaultClip: { ...defaultKeyboardScheme.defaultClip, ...scheme.defaultClip },
+    keyClips: Object.fromEntries(Object.entries(scheme.keyClips ?? {}).map(([code, clip]) => [
+      code,
+      { ...defaultKeyboardScheme.defaultClip, ...clip },
+    ])),
+  }));
+  parsed.sound = {
+    ...structuredClone(DEFAULT_CONFIG.sound),
+    ...parsed.sound,
+    single: { ...DEFAULT_CONFIG.sound.single, ...parsed.sound?.single },
+    double: { ...DEFAULT_CONFIG.sound.double, ...parsed.sound?.double },
+    right: { ...DEFAULT_CONFIG.sound.right, ...parsed.sound?.right },
+    middle: { ...DEFAULT_CONFIG.sound.middle, ...parsed.sound?.middle },
+    keyboard: {
+      ...structuredClone(DEFAULT_CONFIG.sound.keyboard),
+      ...keyboard,
+      schemes: keyboardSchemes.length ? keyboardSchemes : structuredClone(DEFAULT_CONFIG.sound.keyboard.schemes),
+    },
+  };
+  if (!parsed.sound.keyboard.schemes.some((scheme) => scheme.id === parsed.sound.keyboard.activeSchemeId)) {
+    parsed.sound.keyboard.activeSchemeId = parsed.sound.keyboard.schemes[0].id;
+  }
   return parsed;
 }
 
@@ -713,7 +746,7 @@ function generalSettings(): HTMLElement {
     const permission = make<HTMLDivElement>("div", "settings-card permission-card");
     const heading = make<HTMLDivElement>("div", "settings-card-head");
     const title = make<HTMLDivElement>("div");
-    title.append(make("strong", "", "macOS 输入监控权限"), make("small", "", "只读监听鼠标移动和按键，不会拦截系统事件"));
+    title.append(make("strong", "", "macOS 输入监控权限"), make("small", "", "只读监听鼠标移动、点击和键盘物理键位，不记录输入字符，也不会拦截系统事件"));
     heading.append(title, make("span", "settings-icon", "⌘"));
     const row = make<HTMLDivElement>("div", "permission-row");
     const status = make<HTMLDivElement>("div", "toggle-copy");
@@ -849,8 +882,8 @@ function aboutSettings(): HTMLElement {
   return wrapper;
 }
 
-function render(preserveScroll = true): void {
-  const scrollTop = preserveScroll ? content.scrollTop : 0;
+function render(): void {
+  const scrollTop = content.scrollTop;
   document.querySelectorAll<HTMLButtonElement>(".nav-item").forEach((button) => {
     button.classList.toggle("active", button.dataset.tab === activeTab);
   });
@@ -858,7 +891,11 @@ function render(preserveScroll = true): void {
   document.querySelector("#page-subtitle")!.textContent = titles[activeTab][1];
   content.replaceChildren();
   if (activeTab === "trail" || activeTab === "click") content.append(presetEditor(activeTab));
-  else if (activeTab === "cursor") {
+  else if (activeTab === "sound") {
+    content.append(soundSettings({ config, changed: () => changed(), toast }));
+  } else if (activeTab === "keyboard") {
+    content.append(keyboardSettings({ config, changed: () => changed(), toast }));
+  } else if (activeTab === "cursor") {
     content.append(cursorSettings({ config, changed: () => changed(), toast }));
   } else if (activeTab === "general") content.append(generalSettings());
   else content.append(aboutSettings());
@@ -868,7 +905,7 @@ function render(preserveScroll = true): void {
 document.querySelectorAll<HTMLButtonElement>(".nav-item").forEach((button) => {
   button.addEventListener("click", () => {
     activeTab = button.dataset.tab as Tab;
-    render(false);
+    render();
   });
 });
 

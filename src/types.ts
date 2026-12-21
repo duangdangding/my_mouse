@@ -77,6 +77,57 @@ export interface CursorImportResult {
   library: CursorLibrary;
 }
 
+export interface SoundClip {
+  file: string;
+  startMs: number;
+  endMs: number;
+  volume: number;
+}
+
+export interface KeyboardSoundScheme {
+  id: string;
+  name: string;
+  defaultClip: SoundClip;
+  keyClips: Record<string, SoundClip>;
+}
+
+export interface KeyboardSoundConfig {
+  enabled: boolean;
+  volume: number;
+  activeSchemeId: string;
+  schemes: KeyboardSoundScheme[];
+}
+
+export interface SoundConfig {
+  enabled: boolean;
+  rootDirectory: string;
+  volume: number;
+  doubleClickInterval: number;
+  single: SoundClip;
+  double: SoundClip;
+  right: SoundClip;
+  middle: SoundClip;
+  keyboard: KeyboardSoundConfig;
+}
+
+export interface SoundFile {
+  file: string;
+  name: string;
+  size: number;
+}
+
+export interface SoundLibrary {
+  rootDirectory: string;
+  defaultRootDirectory: string;
+  isCustom: boolean;
+  files: SoundFile[];
+}
+
+export interface SoundImportResult {
+  file: string;
+  library: SoundLibrary;
+}
+
 export interface ParticleCustomization {
   customText: string;
   customImage: string;
@@ -131,12 +182,17 @@ export interface AppConfig {
   trails: TrailPreset[];
   clicks: ClickPreset[];
   cursor: CursorConfig;
+  sound: SoundConfig;
 }
 
 export interface InputFrame {
   x: number;
   y: number;
   clicks: Array<{ x: number; y: number; button: MouseButton }>;
+}
+
+export interface KeyboardInputEvent {
+  code: string;
 }
 
 export interface ScreenBounds {

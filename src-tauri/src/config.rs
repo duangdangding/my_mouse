@@ -1,6 +1,6 @@
 use crate::cursor::CursorConfig;
 use serde::{Deserialize, Serialize};
-use std::{fs, path::PathBuf};
+use std::{collections::HashMap, fs, path::PathBuf};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -110,6 +110,100 @@ impl Default for ClickPreset {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
+pub struct SoundClip {
+    pub file: String,
+    pub start_ms: u32,
+    pub end_ms: u32,
+    pub volume: f32,
+}
+
+impl Default for SoundClip {
+    fn default() -> Self {
+        Self {
+            file: String::new(),
+            start_ms: 0,
+            end_ms: 5000,
+            volume: 0.8,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct KeyboardSoundScheme {
+    pub id: String,
+    pub name: String,
+    pub default_clip: SoundClip,
+    pub key_clips: HashMap<String, SoundClip>,
+}
+
+impl Default for KeyboardSoundScheme {
+    fn default() -> Self {
+        Self {
+            id: "keyboard-default".into(),
+            name: "默认方案".into(),
+            default_clip: SoundClip {
+                end_ms: 3000,
+                ..SoundClip::default()
+            },
+            key_clips: HashMap::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct KeyboardSoundConfig {
+    pub enabled: bool,
+    pub volume: f32,
+    pub active_scheme_id: String,
+    pub schemes: Vec<KeyboardSoundScheme>,
+}
+
+impl Default for KeyboardSoundConfig {
+    fn default() -> Self {
+        let scheme = KeyboardSoundScheme::default();
+        Self {
+            enabled: false,
+            volume: 0.8,
+            active_scheme_id: scheme.id.clone(),
+            schemes: vec![scheme],
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct SoundConfig {
+    pub enabled: bool,
+    pub root_directory: String,
+    pub volume: f32,
+    pub double_click_interval: u32,
+    pub single: SoundClip,
+    pub double: SoundClip,
+    pub right: SoundClip,
+    pub middle: SoundClip,
+    pub keyboard: KeyboardSoundConfig,
+}
+
+impl Default for SoundConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            root_directory: String::new(),
+            volume: 0.8,
+            double_click_interval: 250,
+            single: SoundClip::default(),
+            double: SoundClip::default(),
+            right: SoundClip::default(),
+            middle: SoundClip::default(),
+            keyboard: KeyboardSoundConfig::default(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
 pub struct AppConfig {
     pub master_enabled: bool,
     pub trail_enabled: bool,
@@ -122,6 +216,7 @@ pub struct AppConfig {
     pub trails: Vec<TrailPreset>,
     pub clicks: Vec<ClickPreset>,
     pub cursor: CursorConfig,
+    pub sound: SoundConfig,
 }
 
 impl Default for AppConfig {
@@ -141,6 +236,7 @@ impl Default for AppConfig {
             launch_at_startup: false,
             silent_start: true,
             cursor: CursorConfig::default(),
+            sound: SoundConfig::default(),
             trails: vec![
                 trail,
                 TrailPreset {
@@ -313,6 +409,7 @@ impl Default for AppConfig {
 impl AppConfig {
     pub fn normalize(&mut self) {
         self.cursor.normalize();
+        crate::sound::normalize(&mut self.sound);
         self.fps = match self.fps {
             0..=37 => 30,
             38..=52 => 45,
@@ -635,6 +732,12 @@ mod tests {
         assert_eq!(config.fps, 60);
         assert!(config.master_enabled);
         assert!(!config.cursor.enabled);
+        assert!(!config.sound.enabled);
+        assert!(!config.sound.keyboard.enabled);
+        assert_eq!(config.sound.double_click_interval, 250);
+        assert_eq!(config.sound.keyboard.schemes.len(), 1);
+        assert_eq!(config.sound.keyboard.active_scheme_id, "keyboard-default");
+        assert_eq!(config.sound.keyboard.schemes[0].default_clip.end_ms, 3000);
         assert!(config.cursor.selections.is_empty());
         assert!(config.cursor.custom_schemes.is_empty());
         assert!(config.cursor.active_custom_scheme_id.is_empty());
@@ -646,6 +749,11 @@ mod tests {
         assert!(!config.cursor.enabled);
         assert_eq!(config.cursor.root_directory, "");
         assert_eq!(config.cursor.mode, crate::cursor::CursorMode::Scheme);
+        assert!(!config.sound.enabled);
+        assert!(!config.sound.keyboard.enabled);
+        assert_eq!(config.sound.volume, 0.8);
+        assert_eq!(config.sound.keyboard.schemes.len(), 1);
+        assert!(config.sound.keyboard.schemes[0].key_clips.is_empty());
         assert!(config.cursor.disabled_roles.is_empty());
         assert!(config.cursor.custom_schemes.is_empty());
     }
